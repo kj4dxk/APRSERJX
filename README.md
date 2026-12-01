@@ -13,7 +13,7 @@ sudo apt install ./aprserjx_*.deb
 /opt/aprserjx/bin/aprserjx
 ```
 
-You can also launch APRSERJX from the desktop applications menu. To explore with simulated stations, run `/opt/aprserjx/bin/aprserjx --demo`. The package includes its Java runtime. It targets x86-64 Linux with a graphical desktop and Vulkan graphics support.
+You can also launch APRSERJX from the desktop applications menu. To explore with simulated stations, run `/opt/aprserjx/bin/aprserjx --demo`. The package includes its Java runtime. It targets x86-64 Linux with a graphical desktop and a GPU supporting Vulkan-to-OpenGL texture sharing. In the Ubuntu virtual-display test the window opened and received demo stations, but a software-only Mesa display could not present the map.
 
 Settings, station history, offline tiles and GPX recordings are stored under `$XDG_DATA_HOME/aprserjx` (normally `~/.local/share/aprserjx`). Set `APRSERJX_HOME` to choose another directory. Updating the package preserves that data.
 
