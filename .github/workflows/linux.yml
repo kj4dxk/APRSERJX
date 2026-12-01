@@ -17,6 +17,9 @@ jobs:
           java-version: '25'
       - run: sudo apt-get update && sudo apt-get install -y fakeroot xvfb
       - run: xvfb-run -a ./gradlew :core:test test packageDeb --console=plain
+      - name: Report test failures
+        if: failure()
+        run: python3 -c "import glob, xml.etree.ElementTree as E; [print(f.text) for p in glob.glob('**/test-results/test/TEST-*.xml',recursive=True) for f in E.parse(p).iter('failure')]"
       - uses: actions/upload-artifact@v4
         with:
           name: aprserjx-linux-amd64
