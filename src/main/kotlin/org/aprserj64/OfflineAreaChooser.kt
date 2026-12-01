@@ -106,7 +106,8 @@ private fun sizeText(bytes:Long):String=when {
     Window(icon=AppIcon.window,title="Choose offline map area",onCloseRequest=close,state=rememberWindowState(
         position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)){
         MaterialTheme(colors=applicationColors(model)){Surface {Column(Modifier.fillMaxSize().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            ProvideMapPresentationHost(host=rememberAwtComposeMapPresentationHost(window)){
+            LinuxMapHost(window){
+                val software=SoftwareMap.current
                 val state=rememberMapState(baseStyle=style,initialCameraPosition=initial ?: CameraPosition(
                     center=Position(p.getProperty("longitude").toDouble(),p.getProperty("latitude").toDouble()),
                     zoom=p.getProperty("map.initial_zoom").toDouble())){}
@@ -122,14 +123,15 @@ private fun sizeText(bytes:Long):String=when {
                         val center=state.cameraPosition.center
                         val span=4*PI*earthRadiusMiles*cos(Math.toRadians(center.latitude)).coerceAtLeast(0.01)
                         val fit=log2(kotlin.math.min(frame.first,frame.second)*span/(4*preset.miles*512))
-                        scope.launch {state.animateCamera(CameraUpdate(zoom=fit.coerceIn(0.0,18.0)))}
+                        scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=fit.coerceIn(0.0,18.0)))}
                     }
                 }
                 HelpText(if(preset==AreaPreset.FRAME) "Pan and zoom to fit the area inside the frame." else "Pan to move the center of the ${preset.miles.toInt()}-mile download radius.")
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()){
                     val w=maxWidth.value*frameFraction;val h=maxHeight.value*frameFraction
                     SideEffect {frame=w.toDouble() to h.toDouble()}
-                    MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false};pitch {enabled=false}}},
+                    if(software) SoftwareMapImage(state,style,revision,0.0,18.0)
+                    else MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false};pitch {enabled=false}}},
                         cameraConstraints=CameraConstraints {maxPitch=0.0},overlay={})
                     Canvas(Modifier.fillMaxSize()){
                         if(preset!=AreaPreset.FRAME){
@@ -161,8 +163,8 @@ private fun sizeText(bytes:Long):String=when {
                         drawRect(Color.White,Offset(x,y),Size(fw,fh),style=Stroke(3.dp.toPx()))
                     }
                     Row(Modifier.align(Alignment.TopStart).background(MaterialTheme.colors.surface)){
-                        ActionIcon(AppIcons.Add,"Zoom in"){scope.launch {state.animateCamera(CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(18.0)))}}
-                        ActionIcon(AppIcons.Remove,"Zoom out"){scope.launch {state.animateCamera(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(0.0)))}}
+                        ActionIcon(AppIcons.Add,"Zoom in"){scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(18.0)))}}
+                        ActionIcon(AppIcons.Remove,"Zoom out"){scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(0.0)))}}
                     }
                     HelpText(p.getProperty("map.attribution"),Modifier.align(Alignment.BottomEnd).background(MaterialTheme.colors.surface).padding(3.dp))
                 }

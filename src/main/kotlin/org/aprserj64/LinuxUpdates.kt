@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package org.aprserj64
+
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.*
+import java.security.MessageDigest
+import java.time.Duration
+import java.util.HexFormat
+import kotlinx.serialization.json.*
+
+internal object LinuxUpdates {
+    private val versionFormat = Regex("""\d{4}\.\d{2}\.\d{2}\.\d{4}""")
+    private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20))
+        .followRedirects(HttpClient.Redirect.NORMAL).build()
+
+    private fun engine(home: Path, version: String) =
+        home.resolve(".updates").resolve(version).resolve("opt/aprserjx/bin/aprserjx")
+
+    fun launchInstalled(home: Path, args: Array<String>, waitForExit: Boolean = false): Boolean {
+        val marker = home.resolve(".updates/active")
+        if (!Files.isRegularFile(marker)) return false
+        val version = Files.readString(marker).trim()
+        if (!versionFormat.matches(version) || version <= AppVersion.value) return false
+        val binary = engine(home, version)
+        if (!Files.isExecutable(binary) || System.getProperty("jpackage.app-path") == binary.toString()) return false
+        ProcessBuilder(listOf(binary.toString()) + args).apply {
+            environment()["APRSERJX_HOME"] = home.toString()
+            if (waitForExit) environment()["APRSERJX_WAIT_PID"] = ProcessHandle.current().pid().toString()
+            else environment().remove("APRSERJX_WAIT_PID")
+            inheritIO()
+        }.start()
+        return true
+    }
+
+    fun installLatest(home: Path, args: Array<String>): Boolean {
+        val api = URI("https://api.github.com/repos/kj4dxk/APRSERJX/releases/latest")
+        val request = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(30)).GET().build()
+        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        check(response.statusCode() == 200) { "GitHub returned HTTP ${response.statusCode()}." }
+        val release = Json.parseToJsonElement(response.body()).jsonObject
+        val version = release.getValue("tag_name").jsonPrimitive.content.removePrefix("v")
+        require(versionFormat.matches(version)) { "Unrecognized release tag." }
+        if (version <= AppVersion.value) return false
+        val asset = release.getValue("assets").jsonArray.map { it.jsonObject }.single {
+            it.getValue("name").jsonPrimitive.content.matches(Regex("""aprserjx_[0-9.]+_amd64\.deb"""))
+        }
+        val url = asset.getValue("browser_download_url").jsonPrimitive.content
+        require(url.startsWith("https://github.com/kj4dxk/APRSERJX/releases/download/", ignoreCase=true))
+        val digest = asset.getValue("digest").jsonPrimitive.content
+        require(Regex("sha256:[0-9a-f]{64}").matches(digest)) { "Release checksum unavailable." }
+        val updates = Files.createDirectories(home.resolve(".updates"))
+        val staging = Files.createTempDirectory(updates, "download-")
+        try {
+            val deb = staging.resolve("update.deb")
+            val download = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMinutes(10)).GET().build(),
+                HttpResponse.BodyHandlers.ofFile(deb))
+            check(download.statusCode() == 200) { "Download returned HTTP ${download.statusCode()}." }
+            installVerifiedPackage(deb, staging, updates, version, digest)
+            val active = updates.resolve("active")
+            val previous = if (Files.isRegularFile(active)) Files.readString(active) else null
+            val marker = Files.writeString(staging.resolve("active"), version)
+            Files.move(marker, updates.resolve("active"), ATOMIC_MOVE, REPLACE_EXISTING)
+            try {
+                check(launchInstalled(home,args,waitForExit=true)) { "Unable to start updated application." }
+            } catch (failure: Exception) {
+                if (previous == null) Files.deleteIfExists(active)
+                else Files.move(Files.writeString(marker, previous), active, ATOMIC_MOVE, REPLACE_EXISTING)
+                throw failure
+            }
+            return true
+        } finally {
+            staging.toFile().deleteRecursively()
+        }
+    }
+
+    internal fun installVerifiedPackage(deb: Path, staging: Path, updates: Path, version: String, digest: String) {
+        require(versionFormat.matches(version))
+        val hash = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(deb).use { stream ->
+            java.security.DigestInputStream(stream, hash).transferTo(java.io.OutputStream.nullOutputStream())
+        }
+        check("sha256:" + HexFormat.of().formatHex(hash.digest()) == digest) { "Download checksum mismatch." }
+        val unpacked = staging.resolve("unpacked")
+        check(ProcessBuilder("dpkg-deb", "-x", deb.toString(), unpacked.toString()).inheritIO().start().waitFor() == 0) { "Package extraction failed." }
+        require(Files.isExecutable(unpacked.resolve("opt/aprserjx/bin/aprserjx")))
+        if (!Files.exists(updates.resolve(version))) Files.move(unpacked, updates.resolve(version), ATOMIC_MOVE)
+    }
+}

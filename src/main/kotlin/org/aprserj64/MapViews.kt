@@ -77,7 +77,7 @@ internal fun navigationSummary(model:AppModel,station:AprsStation):String {
     }.onFailure {error=it.message?:"Check view settings"}}){HelpText("Save this view")}
     if(error.isNotEmpty())HelpText(error,color=MaterialTheme.colors.error)
    }
-   ProvideMapPresentationHost(host=rememberAwtComposeMapPresentationHost(window)) {
+   LinuxMapHost(window) {
     val visible=stations.filter {it.callsign==call || it.callsign.contains(preferences.getProperty("display.search"),true) && stationKind(it,preferences.getProperty("display.kind"),model.views.stations.value,model.archive.objects.value)}
     key(mapConfigurationKey(model,preferences)) {MapPanel(visible,call,model,null,Modifier.weight(1f).fillMaxWidth(),forceFollow=true,viewSettings=preferences,stationMenu=stationMenu) {}}
    }

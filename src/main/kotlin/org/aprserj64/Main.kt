@@ -69,7 +69,10 @@ private val Muted:Color @Composable get()=if(MaterialTheme.colors.isLight)Color(
 
 @OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
 fun main(args: Array<String>) {
+    val parent = ProcessHandle.current().parent().orElse(null)
+    if (parent != null && parent.pid().toString() == System.getenv("APRSERJX_WAIT_PID")) parent.onExit().join()
     val home = PortableHome.resolve()
+    if (LinuxUpdates.launchInstalled(home, args)) return
     PortableHome.prepare(home)
     SerialDevices.prepare(home)
     if("--probe" in args) System.setProperty("aprserj64.probe","true")
@@ -91,14 +94,14 @@ fun main(args: Array<String>) {
             state=rememberWindowState(width=1480.dp,height=900.dp)) {
             MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { ProvideMapPresentationHost(host=rememberAwtComposeMapPresentationHost(window)) { App(model) } }
+                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window) { App(model, args) { qaMetrics?.cancel(); model.close(); exitApplication() } } }
                 }
             }
         }
     }
 }
 
-@Composable private fun App(model: AppModel) {
+@Composable private fun App(model: AppModel, args: Array<String>, closeForUpdate: () -> Unit) {
     val scope = rememberCoroutineScope()
     val account by model.account.collectAsState()
     val connection by model.state.collectAsState()
@@ -158,6 +161,8 @@ fun main(args: Array<String>) {
 
     var settings by remember { mutableStateOf(false) }
     LaunchedEffect(setupIssue) {if(setupIssue!=null) settings=true}
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf("") }
     var about by remember { mutableStateOf(false) }
     var preferences by remember { mutableStateOf(false) }
     var preferencesPage by remember {mutableStateOf("Position")}
@@ -320,7 +325,20 @@ fun main(args: Array<String>) {
                         CommandGroup("APRSERJX"){Command("Version "+AppVersion.value){about=true};Command("License"){about=true}}
                         CommandGroup("Updates"){
                             Command("GitHub"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}
-                            Command("Download updates"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url").trimEnd('/')+"/releases/latest"))}
+                            Command("Update from GitHub") {
+                                about=true
+                                if (!updateBusy) scope.launch {
+                                    updateBusy=true
+                                    updateStatus="Checking GitHub for a newer release…"
+                                    try {
+                                        val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            LinuxUpdates.installLatest(model.directory, args)
+                                        }
+                                        if (updated) closeForUpdate() else updateStatus="You have the latest version."
+                                    } catch (error: Exception) { updateStatus=error.message ?: "Update failed." }
+                                    finally { updateBusy=false }
+                                }
+                            }
                         }
                         CommandGroup("Documentation"){Command("User manual",icon=AppIcons.Menu){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.manual_url")))}}
                     }
@@ -409,6 +427,7 @@ fun main(args: Array<String>) {
     if(portWorkspace) PortWorkspaceWindow(model) {portWorkspace=false}
     if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJX ${AppVersion.value}")},text={
         Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState())) {
+         if (updateStatus.isNotBlank()) HelpText(updateStatus)
          HelpText("Version "+AppVersion.value+"\nPortable folder: "+model.directory+"\nSettings: "+model.directory.resolve("settings.toml"))
          HelpText("Copyright 2026 APRSERJ64 contributors.\nAGPL-3.0. No warranty.\n\nInspired by Lynn Deffenbaugh KJ4ERJ's APRSISCE/32. APRS by Bob Bruninga WB4APR. Map data © OpenStreetMap contributors.\n\nContains GPLv3 shared components. Third-party license notices are included in the app folder.")
          listOf("APRSERJX manual" to "manual_url", "APRSIS32 manual" to "legacy_manual_url", "Original APRSISCE/32 wiki" to "legacy_wiki_url", "Attributions and licenses" to "credits_url", "APRS Foundation" to "foundation_url", "APRS Foundation GitHub" to "foundation_github_url", "Foundation APRSISCE/32 source" to "foundation_legacy_url", "APRSIS32 GitHub" to "legacy_source_url", "Passcode instructions" to "passcode_help_url").forEach {(label,key)->
@@ -530,7 +549,8 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             bitmap.width to bitmap.height
         }
     }
-    val state=rememberMapState(baseStyle=style,initialCameraPosition=initialCamera) {
+    val software=SoftwareMap.current
+    val layers: @Composable @MaplibreComposable () -> Unit = {
         if(adaptiveBase!=null) {
             listOf(renderedRaster,requestedRaster).distinct().forEach { revision -> key(revision) {
                 MapRasterLayer("base-raster-$revision",adaptiveBase.url(revision),mapSettings,"base")
@@ -561,14 +581,15 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 iconOffset=const(DpOffset(dx.dp,dy.dp)),iconAllowOverlap=const(true),onClick={selectPoint(station.callsign);ClickResult.Consume})
         }}
     }
-    val mapReady=state.style.loadState == StyleLoadState.Ready
+    val state=rememberMapState(baseStyle=style,initialCameraPosition=initialCamera,content=layers)
+    val mapReady=software || state.style.loadState == StyleLoadState.Ready
     LaunchedEffect(request,mapReady){
         if(request!=null && mapReady){
             if(request.action!="locate"){
                 setMapFollow(request.action=="follow")
             }
             if(request.action!="unfollow")(stations+model.stations.value).firstOrNull {it.callsign==request.call}?.let {
-                state.animateCamera(CameraUpdate(center=Position(it.longitude,it.latitude)))
+                state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude)))
             }
         }
     }
@@ -612,7 +633,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     } } }
     LaunchedEffect(selected,mapReady) {
         if(mapReady) stations.firstOrNull {it.callsign==selected}?.let {
-            state.animateCamera(CameraUpdate(center=Position(it.longitude,it.latitude),bearing=0.0,pitch=0.0))
+            state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude),bearing=0.0,pitch=0.0))
         }
     }
     val followed=stations.firstOrNull {it.callsign==selected}
@@ -620,9 +641,15 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     chosenAlert?.let {alert->AlertDialog(onDismissRequest={chosenAlert=null},title={HelpText("${alert.severity}: ${alert.event}")},
         text={Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())) {HelpText(alert.headline);HelpText(alert.description);HelpText("Expires ${alert.expires}")}},
         confirmButton={HelpTextButton(UiHelp.action("Close"),onClick={chosenAlert=null}) {HelpText("Close")}})}
-    LaunchedEffect(mapReady,follow,followed?.latitude,followed?.longitude) {if(mapReady && follow && followed!=null) state.animateCamera(CameraUpdate(center=Position(followed.longitude,followed.latitude),bearing=0.0,pitch=0.0))}
-    LaunchedEffect(beaconCenter,mapReady) {if(mapReady) beaconCenter?.let {state.animateCamera(CameraUpdate(center=Position(it.longitude,it.latitude),zoom=if(it==localMap?.center) 16.0 else null,bearing=0.0,pitch=0.0))}}
-    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state) {
+    LaunchedEffect(mapReady,follow,followed?.latitude,followed?.longitude) {if(mapReady && follow && followed!=null) state.moveLinuxCamera(software,CameraUpdate(center=Position(followed.longitude,followed.latitude),bearing=0.0,pitch=0.0))}
+    LaunchedEffect(beaconCenter,mapReady) {if(mapReady) beaconCenter?.let {state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude),zoom=if(it==localMap?.center) 16.0 else null,bearing=0.0,pitch=0.0))}}
+    fun stationAt(location:Position):AprsStation? {
+        val tolerance=360.0*14/(512*Math.pow(2.0,state.cameraPosition.zoom))
+        val radius=111195.0*tolerance*kotlin.math.cos(Math.toRadians(location.latitude))
+        return points.map { station -> station to AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(station.latitude,station.longitude,0)) }
+            .minByOrNull { it.second }?.takeIf { it.second <= radius }?.first
+    }
+    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state,software,points) {
         awaitPointerEventScope {
             while(true){
                 val event=awaitPointerEvent(PointerEventPass.Initial)
@@ -637,13 +664,16 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             }
         }
     }) {
-        MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false}; pitch {enabled=false}}},
+        if(software) SoftwareMapImage(state,style,listOf(data,labels,geometry,trail,requestedRaster,localMap,preferencesRevision),
+            viewSettings.getProperty("map.minimum_zoom").toDouble(),viewSettings.getProperty("map.maximum_zoom").toDouble(),
+            tapped={location -> stationAt(location)?.let {selectPoint(it.callsign)} },layers=layers)
+        else MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false}; pitch {enabled=false}}},
             cameraConstraints=CameraConstraints {maxPitch=0.0; minZoom=viewSettings.getProperty("map.minimum_zoom").toDouble(); maxZoom=viewSettings.getProperty("map.maximum_zoom").toDouble()},renderOptions=RenderOptions {maximumFps=viewSettings.getProperty("map.maximum_fps").toInt()}, overlay={})
         Column(Modifier.align(Alignment.TopStart).padding(6.dp).background(Panel.copy(alpha=0.94f)).padding(6.dp)) {
             Row {
-                ActionIcon(AppIcons.Add,"Zoom in") {scope.launch {state.animateCamera(CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(viewSettings.getProperty("map.maximum_zoom").toDouble())))}}
-                ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {state.animateCamera(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
-                HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {state.animateCamera(CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
+                ActionIcon(AppIcons.Add,"Zoom in") {scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(viewSettings.getProperty("map.maximum_zoom").toDouble())))}}
+                ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
+                HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {state.moveLinuxCamera(software,CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
                 HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow station")}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {showCoordinates=!showCoordinates}
             }
@@ -651,7 +681,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 val requests=remember {kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity=1)}
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     HelpField(UiHelp.field("Location"),locationInput,{locationInput=it;coordinateReference=MapLocation(state.cameraPosition.center.latitude,state.cameraPosition.center.longitude)},Modifier.weight(1f).submitPlaceOnEnter(requests,locationResult.location==null && locationInput.isNotBlank()),label={HelpText("Location")},placeholder={HelpText("Place, coordinates, map link or Plus Code")},singleLine=true,isError=locationInput.isNotBlank() && locationResult.location==null,fill=true)
-                    HelpTextButton(UiHelp.action("Go"),onClick={locationResult.location?.let {p->if(follow)setMapFollow(false);scope.launch {state.animateCamera(CameraUpdate(center=Position(p.longitude,p.latitude),bearing=0.0,pitch=0.0))}}},enabled=locationResult.location!=null){HelpText("Go")}
+                    HelpTextButton(UiHelp.action("Go"),onClick={locationResult.location?.let {p->if(follow)setMapFollow(false);scope.launch {state.moveLinuxCamera(software,CameraUpdate(center=Position(p.longitude,p.latitude),bearing=0.0,pitch=0.0))}}},enabled=locationResult.location!=null){HelpText("Go")}
                 }
                 if(locationInput.isNotBlank()) {
                     if(locationResult.location==null) PlaceSearch(locationInput,requests) { point -> locationInput=point.latitude.toString()+", "+point.longitude }

@@ -13,9 +13,11 @@ sudo apt install ./aprserjx_*.deb
 /opt/aprserjx/bin/aprserjx
 ```
 
-You can also launch APRSERJX from the desktop applications menu. To explore with simulated stations, run `/opt/aprserjx/bin/aprserjx --demo`. The package includes its Java runtime. It targets x86-64 Linux with a graphical desktop and a GPU supporting Vulkan-to-OpenGL texture sharing. In the Ubuntu virtual-display test the window opened and received demo stations, but a software-only Mesa display could not present the map.
+You can also launch APRSERJX from the desktop applications menu. To explore with simulated stations, run `/opt/aprserjx/bin/aprserjx --demo`. The package includes its Java runtime. It targets x86-64 Linux. Accelerated displays use the Vulkan-to-OpenGL bridge. On a software-rendered desktop, APRSERJX renders MapLibre frames offscreen. If a driver reports acceleration but shows an empty map, start with `APRSERJX_SOFTWARE_MAP=1` to select the offscreen path. Both paths require a working Vulkan driver, which can be Mesa software Vulkan.
 
-Settings, station history, offline tiles and GPX recordings are stored under `$XDG_DATA_HOME/aprserjx` (normally `~/.local/share/aprserjx`). Set `APRSERJX_HOME` to choose another directory. Updating the package preserves that data.
+A writable, unpacked distribution keeps `settings.toml`, station data and offline tiles beside its executable in `bin/`. The Debian package creates a personal launcher beside your settings in `$XDG_DATA_HOME/aprserjx` (normally `~/.local/share/aprserjx`). Existing Debian profiles keep their location. You can override either location with `APRSERJX_HOME`. **Help → Version** shows the active settings path.
+
+Choose **Help → Update from GitHub** to install a newer release for your account. APRSERJX verifies the Debian package against the release asset’s SHA-256 digest, installs it under `.updates` in your profile and restarts. The desktop menu and personal launcher both open the updated version.
 
 ## Using the client
 
