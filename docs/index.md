@@ -1,6 +1,10 @@
-# APRSERJ64 user manual
+# APRSERJX for Linux
 
-**For APRSERJ64 0.8.0 on Windows x64.** Start with one working connection, then add the features you need. This manual describes APRSERJ64's controls and behavior; old APRSIS32 menu names are mapped in the [migration guide](start/from-aprsis32.md).
+A native Linux APRS desktop client with offline maps, station tracking, radio ports and messaging.
+
+**[Download APRSERJX for Linux](https://github.com/kj4dxk/APRSERJX/releases/latest)** · [Source code](https://github.com/kj4dxk/APRSERJX)
+
+Install the amd64 Debian package, then launch APRSERJX from the applications menu. The manual covers workflows inherited from the Windows edition. See the Linux quick start below for installation and storage.
 
 ## Start here
 

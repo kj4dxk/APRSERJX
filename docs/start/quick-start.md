@@ -1,11 +1,9 @@
 # Install and make your first connection
 
-**Goal:** see live stations and establish a usable station identity. You need Windows x64, a writable folder, Internet access for APRS-IS and online tiles, and your own callsign/passcode if you will transmit.
+## Install on Linux
 
-## Install the portable program
-
-1. Place `APRSERJ64.exe` in a folder you can write to, such as a folder under Documents. No installer or separate Java installation is required.
-2. Run the EXE. The first launch extracts its bundled runtime into an `app/` subfolder and creates settings and data folders beside it.
+1. Download the amd64 Debian package from the [latest release](https://github.com/kj4dxk/APRSERJX/releases/latest). From the download directory run `sudo apt install ./aprserjx_*.deb`.
+2. Open APRSERJX from the applications menu or run `/opt/aprserjx/bin/aprserjx`. Settings and data are kept under `~/.local/share/aprserjx` by default.
 3. Open **Settings → My position**. Check the selected position source and coordinates **before connecting with a transmitting account**. The seeded fixed location is in Florida; it is not automatically your location.
 4. Select **Settings → Beaconing** and review **Beaconing enabled**, **Beacon to APRS-IS** and **Beacon to RF ports**. Beaconing starts enabled by default. Select **Save** when finished.
 
