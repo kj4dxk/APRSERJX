@@ -12,8 +12,8 @@ import org.tomlj.Toml
 
 /** Everything belongs to the EXE's folder, even when a shortcut has another working directory. */
 object PortableHome {
-    fun resolve(): Path = Path.of(System.getenv("APRSERJ64_HOME")
-        ?: System.getProperty("aprserj64.home") ?: System.getProperty("user.dir")).toAbsolutePath().normalize()
+    fun resolve(): Path = Path.of(System.getenv("APRSERJX_HOME")
+        ?: System.getProperty("aprserj64.home") ?: Path.of(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: Path.of(System.getProperty("user.home"),".local","share").toString(),"aprserjx").toString()).toAbsolutePath().normalize()
     fun prepare(root: Path) {
         listOf("data", "cache", "cache/tmp", "logs").forEach { Files.createDirectories(root.resolve(it)) }
     }
@@ -110,7 +110,7 @@ class SettingsStore(private val root: Path) {
         // JSON's basic string escapes used here are also valid TOML basic-string escapes.
         fun quoted(value: String) = JsonPrimitive(value).toString()
         val contents = """
-            # APRSERJ64 portable settings
+            # APRSERJX portable settings
             [aprs]
             callsign = ${quoted(values.getProperty("callsign"))}
             passcode = ${quoted(values.getProperty("passcode"))}

@@ -124,7 +124,7 @@ import java.time.Instant
      if(dropped>0)HelpText("$dropped packets omitted from history because the input queue filled")
      HelpField(UiHelp.field("Station or object name"),call,{call=it.uppercase()},label={HelpText("Station or object name")},singleLine=true)
      Row {listOf("GPX","CSV").forEach {format->HelpButton(UiHelp.action("Export $format"),onClick={scope.launch {result=runCatching {"Saved ${model.archive.export(call,format)}"}.getOrElse {it.message ?: "Export failed"}}},modifier=Modifier.padding(end=10.dp)){HelpText("Export $format")}}}
-     HelpText("Export the selected station’s saved track. Files are saved in the exports folder beside APRSERJ64.exe.")
+     HelpText("Export the selected station’s saved track. Files are saved in the exports folder in the APRSERJX data directory.")
      HelpField(UiHelp.field("Recipient callsign-SSID"),message,{message=it.uppercase()},label={HelpText("Recipient callsign-SSID")},singleLine=true)
      HelpButton(UiHelp.action("Send position in message"),onClick={scope.launch {val point=model.archive.track(call).lastOrNull();if(point==null) result="No recorded position" else send(message,"$call ${"%.5f".format(java.util.Locale.US,point.latitude)},${"%.5f".format(java.util.Locale.US,point.longitude)}")}}){HelpText("Send position in message")}
     }

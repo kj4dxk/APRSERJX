@@ -76,7 +76,7 @@ internal class WindowsBleKiss(address: String) : AutoCloseable {
             val path=directory.resolve("APRSERJ64.BleKiss.exe")
             path.toFile().deleteOnExit()
             val resource=WindowsBleKiss::class.java.getResourceAsStream("/windows/APRSERJ64.BleKiss.exe")
-                ?: throw IOException("Bluetooth LE bridge is missing from this build")
+                ?: throw IOException("Bluetooth LE KISS is unavailable in this Linux release. Use a serial or TCP KISS port.")
             resource.use {Files.copy(it,path)}
             path
         }

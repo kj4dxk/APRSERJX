@@ -57,7 +57,7 @@ object BeaconPreferences {
         BeaconField("beacon.messaging","Advertise messaging capability","true",b),
         BeaconField("beacon.include_reason","Include transmission reason","false",b),
         BeaconField("beacon.status_tag","Mic-E status tag","",choices=listOf("","!OFF-DUTY!","!ENROUTE!","!INSERVICE!","!RETURNING!","!COMMITTED!","!SPECIAL!","!PRIORITY!","!EMERGENCY!")),
-        BeaconField("beacon.comments","Comments (one per line)","[\"APRSERJ64\"]",SettingKind.STRINGS),
+        BeaconField("beacon.comments","Comments (one per line)","[\"APRSERJX\"]",SettingKind.STRINGS),
         BeaconField("beacon.comment_enabled","Include comments","true",b),
         BeaconField("beacon.comment_interval_seconds","Minimum comment interval (seconds)","0",i),
         BeaconField("beacon.rotate_comments","Rotate comments","false",b),
@@ -66,7 +66,7 @@ object BeaconPreferences {
         BeaconField("status.interval_seconds","Status interval (seconds)","1800",i),
         BeaconField("status.timestamp","Include status timestamp","true",b),
         BeaconField("status.grid","Include grid instead of timestamp","false",b),
-        BeaconField("status.text","Status text","APRSERJ64"),
+        BeaconField("status.text","Status text","APRSERJX"),
         BeaconField("odometer.report_on_exit","Report odometer on exit","false",b),
         BeaconField("odometer.minimum_meters","Odometer jitter threshold (meters)","3",d),
         BeaconField("odometer.maximum_kph","Odometer maximum plausible speed (km/h)","1000",d)

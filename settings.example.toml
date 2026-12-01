@@ -1,4 +1,4 @@
-# APRSERJ64 portable settings
+# APRSERJX portable settings
 [aprs]
 callsign = ""
 passcode = ""
@@ -39,7 +39,7 @@ search_url = "http://pdeffenb.homeip.net:82/api/search"
 map_page_url = "http://pdeffenb.homeip.net:82/raster.html"
 setup_url = "http://pdeffenb.homeip.net:82/osmand-setup.html"
 monitor_url = "http://pdeffenb.homeip.net:82/monitor.html"
-source_url = "https://github.com/kj4dxk/APRSERJ64"
+source_url = "https://github.com/kj4dxk/APRSERJX"
 
 [[aprs.servers]]
 name = "Main aprs2.net rotate — rotate.aprs2.net"
@@ -133,7 +133,7 @@ precision = 0
 messaging = true
 include_reason = false
 status_tag = ""
-comments = ["APRSERJ64"]
+comments = ["APRSERJX"]
 comment_enabled = true
 comment_interval_seconds = 0
 rotate_comments = false
@@ -163,7 +163,7 @@ enabled = false
 interval_seconds = 1800
 timestamp = true
 grid = false
-text = "APRSERJ64"
+text = "APRSERJX"
 
 [radio]
 heard_seconds = 1800

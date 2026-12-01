@@ -216,7 +216,7 @@ internal object UiHelp {
    "map.project_preset_hidpi_url"->"Higher-resolution tile template for the pdeffenb preset on scaled displays. Leave blank to use standard tiles at every display scale."
    "map.attribution"->"Visible credit for map data and the tile provider. Retain the attribution required by your provider's license."
    "map.attribution_url"->"Page opened when the map attribution is clicked."
-   "digital.enabled"->"Read supported FT8, JS8Call or JT65 receive logs and display located stations. APRSERJ64 does not decode audio."
+   "digital.enabled"->"Read supported FT8, JS8Call or JT65 receive logs and display located stations. APRSERJX does not decode audio."
    "digital.transmit"->"Publish imported digital spots as APRS objects. Review their locations and output route before enabling."
    "enabled"->"Enable this configured object or port. Other transmit, route and master switches still apply."
    "alive"->"Alive publishes the object/item. Turning it off schedules kill packets; removing the settings entry alone is different."

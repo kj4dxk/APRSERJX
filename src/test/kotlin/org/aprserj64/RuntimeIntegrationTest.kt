@@ -122,7 +122,7 @@ class RuntimeIntegrationTest {
         }
     }
     @Test fun demoNeverOpensConfiguredPortsAndChatSurvivesRestart(): Unit = runBlocking {
-        val home=Files.createTempDirectory("APRSERJ64 combined test ");PortableHome.prepare(home)
+        val home=Files.createTempDirectory("APRSERJX combined test ");PortableHome.prepare(home)
         listener().use {server ->
             val store=SettingsStore(home)
             store.values.setProperty("callsign","N0CALL-12")

@@ -8,7 +8,7 @@ import org.aprsfoundation.core.AprsConnectionState
 
 class PortableSettingsTest {
     @Test fun displayUnitsDefaultToImperialAndPersistMetricSelection() {
-        val folder=Files.createTempDirectory("APRSERJ64 display units ")
+        val folder=Files.createTempDirectory("APRSERJX display units ")
         val store=SettingsStore(folder)
         val imperial=DisplayUnits.from(store.values)
         assertEquals("1.0 mi",imperial.distance(1609.344))
@@ -26,7 +26,7 @@ class PortableSettingsTest {
         assertEquals(WeatherDisplay.METRIC,WeatherDisplay.from(restored))
     }
     @Test fun namedPortsAndStaticObjectRoutesRoundTrip() {
-        val folder=Files.createTempDirectory("APRSERJ64 ports ")
+        val folder=Files.createTempDirectory("APRSERJX ports ")
         val store=SettingsStore(folder)
         store.ports=listOf(
             PortPreferences.defaults("NMEA").apply {setProperty("name","GPS");setProperty("device","COM88")},
@@ -48,7 +48,7 @@ class PortableSettingsTest {
     }
     // Prepared for the next authorized test run; no network is used here.
     @Test fun customServicesAndServerListSurviveSave() {
-        val folder=Files.createTempDirectory("APRSERJ64 custom settings ")
+        val folder=Files.createTempDirectory("APRSERJX custom settings ")
         Files.writeString(folder.resolve("settings.toml"), """
             [aprs]
             server = "custom.example"
@@ -82,7 +82,7 @@ class PortableSettingsTest {
         assertEquals("rotate.aprs2.net:14580", AprsServers.defaultEndpoint)
     }
     @Test fun portableSettingsAndAutomaticReconnect(): Unit = runBlocking {
-        val folder = Files.createTempDirectory("APRSERJ64 portable ")
+        val folder = Files.createTempDirectory("APRSERJX portable ")
         PortableHome.prepare(folder)
         DemoServer().use { server ->
             AppModel(folder).use { model ->

@@ -8,7 +8,7 @@ import kotlinx.serialization.json.*
 
 /** Opt-in QA instrumentation; no packets, callsigns or credentials are recorded. */
 internal fun startQaMetrics(model:AppModel):Job? {
- val destination=System.getenv("APRSERJ64_QA_METRICS")?.takeIf {it.isNotBlank()} ?: return null
+ val destination=System.getenv("APRSERJX_QA_METRICS")?.takeIf {it.isNotBlank()} ?: return null
  val path=Paths.get(destination);path.toAbsolutePath().parent?.let {Files.createDirectories(it)}
  return CoroutineScope(SupervisorJob()+Dispatchers.IO).launch {
   while(isActive) {

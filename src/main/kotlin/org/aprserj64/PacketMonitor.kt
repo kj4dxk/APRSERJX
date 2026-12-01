@@ -46,7 +46,7 @@ class PacketMonitor(private val directory: Path,private val parent: CoroutineSco
                     val peer=Peer(socket);peers.add(peer)
                     launch {try {
                         val writer=socket.getOutputStream().bufferedWriter(Charsets.US_ASCII)
-                        writer.write("# APRSERJ64 receive-only TNC2 feed\r\n");writer.flush()
+                        writer.write("# APRSERJX receive-only TNC2 feed\r\n");writer.flush()
                         for(line in peer.queue) {writer.write(line);writer.write("\r\n");writer.flush()}
                     } catch(_: Exception) {} finally {peer.close();peers.remove(peer)}}
                 }} catch(_: Exception) { /* Listener closed during reconfiguration. */ }

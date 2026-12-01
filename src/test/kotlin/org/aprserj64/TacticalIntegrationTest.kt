@@ -73,7 +73,7 @@ class TacticalIntegrationTest {
     withContext(Dispatchers.IO) {server.accept()}.use {socket->
      socket.soTimeout=10000
      val reader=socket.getInputStream().bufferedReader();val writer=socket.getOutputStream().bufferedWriter()
-     writer.write("# APRSERJ64 loopback integration server\r\n");writer.flush()
+     writer.write("# APRSERJX loopback integration server\r\n");writer.flush()
      val login=withContext(Dispatchers.IO){reader.readLine()};assertTrue(login.contains("g/QRU"))
      writer.write("# logresp N0CALL-12 verified, test\r\nN1CALL>APRS:!3500.06N/07730.00W>\r\n");writer.flush()
      withTimeout(10000){while(model.stations.value.none {it.callsign=="N1CALL"})delay(10)}

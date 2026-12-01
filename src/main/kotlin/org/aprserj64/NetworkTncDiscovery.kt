@@ -15,7 +15,7 @@ internal suspend fun discoverNetworkTncs(): List<NetworkTnc> = withContext(Dispa
         .flatMap {network->network.inetAddresses().toList().map {network.index to it}}
     addresses.map {(index,address)->async {
         try {
-            JmDNS.create(address,"APRSERJ64").use {dns->
+            JmDNS.create(address,"APRSERJX").use {dns->
                 dns.list(MobileRadio.kissService+"local.",2200L).flatMap {service->
                     service.inetAddresses.map {host->
                         val literal=if(host is Inet6Address) {

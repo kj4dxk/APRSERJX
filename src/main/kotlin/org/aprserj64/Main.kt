@@ -75,39 +75,30 @@ fun main(args: Array<String>) {
     if("--probe" in args) System.setProperty("aprserj64.probe","true")
     val demoMode = "--demo" in args || System.getProperty("aprserj64.demo") == "true"
     val model = try {AppModel(home, demoMode)} catch(_: Exception) {
-        javax.swing.JOptionPane.showMessageDialog(null,"Unable to load settings.toml in $home. Check the settings syntax and values. Your file has not been reset.","APRSERJ64",javax.swing.JOptionPane.ERROR_MESSAGE)
+        javax.swing.JOptionPane.showMessageDialog(null,"Unable to load settings.toml in $home. Check the settings syntax and values. Your file has not been reset.","APRSERJX",javax.swing.JOptionPane.ERROR_MESSAGE)
         return
     }
     DefaultMapRuntime.configure {
         cacheFile = kotlinx.io.files.Path(home.resolve("cache/tiles.db").toString())
         maximumCacheSizeBytes = model.settings.getProperty("map.cache_megabytes").toLong() * 1024 * 1024
     }
-    println("APRSERJ64 ${AppVersion.value} | Java ${System.getProperty("java.version")} | Vulkan / Direct3D12 | home=$home")
+    println("APRSERJX ${AppVersion.value} | Java ${System.getProperty("java.version")} | Linux / Vulkan | home=$home")
     if(demoMode) model.localDemo()
     else model.connectSaved()
     val qaMetrics=startQaMetrics(model)
     application {
-        Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model.close(); exitApplication() }, title="APRSERJ64",
+        Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model.close(); exitApplication() }, title="APRSERJX",
             state=rememberWindowState(width=1480.dp,height=900.dp)) {
             MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { ProvideMapPresentationHost(host=rememberAwtComposeMapPresentationHost(window)) { App(model) { qaMetrics?.cancel();model.close();exitApplication() } } }
+                    Surface(Modifier.fillMaxSize()) { ProvideMapPresentationHost(host=rememberAwtComposeMapPresentationHost(window)) { App(model) } }
                 }
             }
         }
     }
 }
 
-@Composable private fun App(model: AppModel, closeForUpdate:()->Unit) {
-    LaunchedEffect(Unit) {
-        System.getenv("APRSERJ64_UPDATE_READY")?.let {value->
-            val marker=java.nio.file.Path.of(value).toAbsolutePath().normalize()
-            if(marker.fileName.toString()=="ready" && marker.parent.parent==model.directory.resolve("cache") && marker.parent.fileName.toString().startsWith("update-"))
-                java.nio.file.Files.writeString(marker,AppVersion.value)
-        }
-    }
-    var checking by remember {mutableStateOf(false)}
-    var updateStatus by remember {mutableStateOf("")}
+@Composable private fun App(model: AppModel) {
     val scope = rememberCoroutineScope()
     val account by model.account.collectAsState()
     val connection by model.state.collectAsState()
@@ -326,24 +317,10 @@ fun main(args: Array<String>) {
                         } }
                     }
                     "Help" -> {
-                        CommandGroup("APRSERJ64"){Command("Version "+AppVersion.value){about=true};Command("License"){about=true}}
+                        CommandGroup("APRSERJX"){Command("Version "+AppVersion.value){about=true};Command("License"){about=true}}
                         CommandGroup("Updates"){
                             Command("GitHub"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}
-                            Command(if(checking) updateStatus else "Update APRSERJ64",!checking){
-                                checking=true;updateStatus="Checking GitHub"
-                                scope.launch {
-                                    try {
-                                        val worker=UpdateWorker.start(model.directory,model.settings.getProperty("services.release_api_url"))
-                                        while(worker.process.isAlive){
-                                            if(java.nio.file.Files.exists(worker.restart)){closeForUpdate();break}
-                                            val status=worker.restart.resolveSibling("status")
-                                            if(java.nio.file.Files.isRegularFile(status))runCatching {java.nio.file.Files.readString(status).trim()}.getOrNull()?.takeIf {it.isNotBlank()}?.let {updateStatus=it}
-                                            delay(250)
-                                        }
-                                    } catch(e:Exception){model.error.value=e.message ?: "Unable to start updater."}
-                                    finally {checking=false}
-                                }
-                            }
+                            Command("Download updates"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url").trimEnd('/')+"/releases/latest"))}
                         }
                         CommandGroup("Documentation"){Command("User manual",icon=AppIcons.Menu){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.manual_url")))}}
                     }
@@ -430,11 +407,11 @@ fun main(args: Array<String>) {
         PacketMonitorWindow(model,stream,offset=(index%8+1)*24) {packetStreams.remove(stream)}
     }}
     if(portWorkspace) PortWorkspaceWindow(model) {portWorkspace=false}
-    if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJ64 ${AppVersion.value}")},text={
+    if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJX ${AppVersion.value}")},text={
         Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState())) {
          HelpText("Version "+AppVersion.value+"\nPortable folder: "+model.directory+"\nSettings: "+model.directory.resolve("settings.toml"))
          HelpText("Copyright 2026 APRSERJ64 contributors.\nAGPL-3.0. No warranty.\n\nInspired by Lynn Deffenbaugh KJ4ERJ's APRSISCE/32. APRS by Bob Bruninga WB4APR. Map data © OpenStreetMap contributors.\n\nContains GPLv3 shared components. Third-party license notices are included in the app folder.")
-         listOf("APRSERJ64 manual" to "manual_url", "APRSIS32 manual" to "legacy_manual_url", "Original APRSISCE/32 wiki" to "legacy_wiki_url", "Attributions and licenses" to "credits_url", "APRS Foundation" to "foundation_url", "APRS Foundation GitHub" to "foundation_github_url", "Foundation APRSISCE/32 source" to "foundation_legacy_url", "APRSIS32 GitHub" to "legacy_source_url", "Passcode instructions" to "passcode_help_url").forEach {(label,key)->
+         listOf("APRSERJX manual" to "manual_url", "APRSIS32 manual" to "legacy_manual_url", "Original APRSISCE/32 wiki" to "legacy_wiki_url", "Attributions and licenses" to "credits_url", "APRS Foundation" to "foundation_url", "APRS Foundation GitHub" to "foundation_github_url", "Foundation APRSISCE/32 source" to "foundation_legacy_url", "APRSIS32 GitHub" to "legacy_source_url", "Passcode instructions" to "passcode_help_url").forEach {(label,key)->
           val address=model.settings.getProperty("services.$key")
           androidx.compose.foundation.ContextMenuArea(items={listOf(
            androidx.compose.foundation.ContextMenuItem("Copy link address") {
@@ -903,7 +880,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             }
             if(showPasscodeHelp) {
                 HelpText("Already used APRS-IS? Use the same passcode for your callsign; it works across clients and SSIDs. This is not your website password.")
-                HelpText("The APRSISCE/32 wiki asks licensed APRSISCE/32 users to email their licensed name and callsign. That service is specifically for APRSISCE/32 users; the draft accurately identifies APRSERJ64. You can choose Receive only while arranging a passcode.")
+                HelpText("The APRSISCE/32 wiki asks licensed APRSISCE/32 users to email their licensed name and callsign. That service is specifically for APRSISCE/32 users; the draft accurately identifies APRSERJX. You can choose Receive only while arranging a passcode.")
                 val email=model.settings.getProperty("services.passcode_request_email")
                 Box {
                     Column {
@@ -925,7 +902,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                     }
                 }
                 HelpTextButton("Open the preserved APRSISCE/32 wiki passcode instructions.",onClick={runCatching {Desktop.getDesktop().browse(URI(model.settings.getProperty("services.passcode_help_url")))}}){HelpText("Read APRSISCE/32 passcode instructions")}
-                HelpTextButton("Open the APRSERJ64 project for maintainer support.",onClick={runCatching {Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}}){HelpText("APRSERJ64 project & support")}
+                HelpTextButton("Open the APRSERJX project for maintainer support.",onClick={runCatching {Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}}){HelpText("APRSERJX project & support")}
             }
             Box {
                 HelpOutlinedButton(UiHelp.action(if(preset>=0) presets[preset].name else "Custom server"),onClick={menu=true},modifier=Modifier.fillMaxWidth(),fill=true) {HelpText(if(preset>=0) presets[preset].name else "Custom server",Modifier.weight(1f));Icon(AppIcons.ArrowDropDown,null)}

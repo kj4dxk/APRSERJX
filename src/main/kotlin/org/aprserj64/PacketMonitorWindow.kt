@@ -37,7 +37,7 @@ data class PacketStream(val port: String, val direction: String) {
     val ports by model.portStatuses.collectAsState()
     val displayed=(paused ?: entries).filter {(stream==null || stream.matches(it)) && (!satellites || it.satellite) && (it.packet.contains(query,true)||it.port.contains(query,true)) && when(category){"RF"->it.port!="APRS-IS";"Duplicates"->it.duplicate;"Invalid"->it.invalid;else->true}}
     val bounds=remember {windowBounds(if(stream==null) 1100 else 760,if(stream==null) 760 else 520,offset)}
-    Window(icon=AppIcon.window,onCloseRequest=dismiss,title="${stream?.title ?: "Packet monitor"} — APRSERJ64",
+    Window(icon=AppIcon.window,onCloseRequest=dismiss,title="${stream?.title ?: "Packet monitor"} — APRSERJX",
         state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
         MaterialTheme(colors=applicationColors(model)) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
             Row {

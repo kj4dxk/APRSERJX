@@ -11,7 +11,7 @@ class ActivityAlerts(private val home:java.nio.file.Path=java.nio.file.Path.of("
   if(tray==null && java.awt.SystemTray.isSupported()) runCatching {
    val traySize=java.awt.SystemTray.getSystemTray().trayIconSize.width.coerceAtLeast(1)
    val image=AppIcon.tray(traySize)
-   val icon=java.awt.TrayIcon(image,"APRSERJ64");icon.isImageAutoSize=true
+   val icon=java.awt.TrayIcon(image,"APRSERJX");icon.isImageAutoSize=true
    java.awt.SystemTray.getSystemTray().add(icon);tray=icon
   }
  }
@@ -30,13 +30,13 @@ class ActivityAlerts(private val home:java.nio.file.Path=java.nio.file.Path.of("
    javax.sound.sampled.AudioSystem.getAudioInputStream(path.toFile()).use {audio->
     val clip=javax.sound.sampled.AudioSystem.getClip();try{clip.open(audio);clip.start();Thread.sleep((clip.microsecondLength/1000+100).coerceAtMost(10000))}finally{clip.close()}
    }
-  }},"APRSERJ64 sound").apply {isDaemon=true;start()}
+  }},"APRSERJX sound").apply {isDaemon=true;start()}
  }
  @Synchronized fun event(kind:String,key:String,text:String) {
   if(!setting("alerts.$kind").toBoolean())return
   val now=System.currentTimeMillis();val id="$kind:$key";if(now-(seen[id]?:0)<setting("alerts.minimum_seconds").toLong()*1000)return
   seen[id]=now;while(seen.size>1000)seen.remove(seen.keys.first());notices.value=(notices.value+AppNotice(now,text)).takeLast(100)
-  if(setting("alerts.desktop").toBoolean())runCatching{tray?.displayMessage("APRSERJ64",text,java.awt.TrayIcon.MessageType.INFO)}
+  if(setting("alerts.desktop").toBoolean())runCatching{tray?.displayMessage("APRSERJX",text,java.awt.TrayIcon.MessageType.INFO)}
   sound(kind)
  }
  @Synchronized fun tick() {
@@ -44,7 +44,7 @@ class ActivityAlerts(private val home:java.nio.file.Path=java.nio.file.Path.of("
   val minutes=setting("alerts.lost_minutes").toLong();if(minutes<=0)return
   watched.forEach {(call,time)->if(System.currentTimeMillis()-time>minutes*60000 && missing.add(call)){
    val text="Lost watched station $call";notices.value=(notices.value+AppNotice(System.currentTimeMillis(),text)).takeLast(100)
-   if(setting("alerts.desktop").toBoolean())runCatching{tray?.displayMessage("APRSERJ64",text,java.awt.TrayIcon.MessageType.INFO)};sound("station")
+   if(setting("alerts.desktop").toBoolean())runCatching{tray?.displayMessage("APRSERJX",text,java.awt.TrayIcon.MessageType.INFO)};sound("station")
   }}
  }
  @Synchronized fun incoming(line:String,account:String,own:AprsFix?=null) {
@@ -65,7 +65,7 @@ class ActivityAlerts(private val home:java.nio.file.Path=java.nio.file.Path.of("
   seen[key]=now;while(seen.size>1000)seen.remove(seen.keys.first())
   if(message!=null && message.recipient==account && message.acknowledgement==null){sound("message");return}
   notices.value=(notices.value+AppNotice(now,text)).takeLast(100)
-  if(setting("alerts.desktop").toBoolean()) runCatching {tray?.displayMessage("APRSERJ64",text,java.awt.TrayIcon.MessageType.INFO)}
+  if(setting("alerts.desktop").toBoolean()) runCatching {tray?.displayMessage("APRSERJX",text,java.awt.TrayIcon.MessageType.INFO)}
   sound(if(message!=null)"message" else "station")
  }
  override fun close(){tray?.let {runCatching {java.awt.SystemTray.getSystemTray().remove(it)}};tray=null}

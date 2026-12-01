@@ -173,10 +173,10 @@ class NetworkRoutesTest {
     }
 
     @Test fun releaseMachineCanLoadTileViaAutomaticAdapter() {
-        val url=System.getenv("APRSERJ64_NETWORK_TEST_TILE").orEmpty()
+        val url=System.getenv("APRSERJX_NETWORK_TEST_TILE").orEmpty()
         org.junit.Assume.assumeTrue(url.isNotBlank())
         val request=HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(5))
-            .header("User-Agent","APRSERJ64/${AppVersion.value}").build()
+            .header("User-Agent","APRSERJX/${AppVersion.value}").build()
         NetworkRoutes().use { network ->
             network.probeTile(request).forEach(::println)
             assertTrue(network.getTile(request).valid)

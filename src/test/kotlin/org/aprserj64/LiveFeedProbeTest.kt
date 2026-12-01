@@ -9,8 +9,8 @@ import kotlinx.serialization.json.*
 /** Opt-in real-feed regression/performance probe. Raw captures stay outside source control. */
 class LiveFeedProbeTest {
  @Test fun decodeCapturedFeed() {
-  val path=System.getenv("APRSERJ64_FEED_FILE")
-  assumeTrue("Set APRSERJ64_FEED_FILE to a local capture",path!=null)
+  val path=System.getenv("APRSERJX_FEED_FILE")
+  assumeTrue("Set APRSERJX_FEED_FILE to a local capture",path!=null)
   val input=Paths.get(path!!); val lines=Files.readAllLines(input,Charsets.ISO_8859_1)
   require(lines.size>=1000)
   val now=System.currentTimeMillis()

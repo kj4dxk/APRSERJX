@@ -70,7 +70,7 @@ class OperatingFeaturesTest {
             Socket("127.0.0.1",port).use {socket ->
                 socket.soTimeout=3000
                 val input=socket.getInputStream().bufferedReader()
-                assertTrue(input.readLine().startsWith("# APRSERJ64"))
+                assertTrue(input.readLine().startsWith("# APRSERJX"))
                 val packet="N1CALL>APRS,RS0ISS*:>Satellite test"
                 monitor.record("ISS","RX",packet)
                 assertEquals(packet,input.readLine())

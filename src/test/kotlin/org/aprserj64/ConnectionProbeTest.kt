@@ -40,7 +40,7 @@ class ConnectionProbeTest {
   assertTrue(request.startsWith("To: APRSISCE+owner@groups.io\nSubject: APRS-IS passcode request"))
   assertTrue(request.contains("N1ABC-13"))
   assertTrue(request.contains("[ENTER YOUR FULL LICENSED NAME HERE]"))
-  assertTrue(request.contains("I am using APRSERJ64"))
+  assertTrue(request.contains("I am using APRSERJX"))
   assertFalse(request.contains("mailto:"))
   assertTrue(PasscodeRequest.copyRequest("support@example.org","").contains("[YOUR CALLSIGN]"))
  }

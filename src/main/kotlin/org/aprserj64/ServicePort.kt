@@ -36,7 +36,7 @@ internal class ServicePort(private val config:PortConfig,private val scope:Corou
    }
    "CWOP"->{
     val endpoint=AprsEndpoint.parse(config.text("endpoint"));val socket=network.connect(endpoint);listener=socket;ensureActive();socket.soTimeout=1000
-    val out=socket.getOutputStream();out.write("user ${config.text("service_call")} pass -1 vers APRSERJ64 ${AppVersion.value}\r\n".toByteArray(Charsets.US_ASCII));out.flush();cwop=out;connected("CWOP connected")
+    val out=socket.getOutputStream();out.write("user ${config.text("service_call")} pass -1 vers APRSERJX ${AppVersion.value}\r\n".toByteArray(Charsets.US_ASCII));out.flush();cwop=out;connected("CWOP connected")
     val buffer=ByteArray(512);while(currentCoroutineContext().isActive){try{if(socket.getInputStream().read(buffer)<0)break}catch(_:SocketTimeoutException){}}
    }
    else->{
@@ -65,18 +65,18 @@ internal class ServicePort(private val config:PortConfig,private val scope:Corou
  }
  private suspend fun serve(socket:Socket) {
   val peer=clients[socket]?:return;fun write(s:String){if(!peer.queue.trySend((s+"\r\n").toByteArray(Charsets.US_ASCII)).isSuccess)socket.close()}
-  write("# APRSERJ64 local server")
+  write("# APRSERJX local server")
   var identity="";var verified=false;val line=StringBuilder();var overflow=false
   val input=socket.getInputStream();var heartbeat=System.currentTimeMillis()
   while(currentCoroutineContext().isActive){
-   if(System.currentTimeMillis()-heartbeat>=config.number("service_heartbeat_seconds")*1000L){write("# APRSERJ64 heartbeat");heartbeat=System.currentTimeMillis()}
+   if(System.currentTimeMillis()-heartbeat>=config.number("service_heartbeat_seconds")*1000L){write("# APRSERJX heartbeat");heartbeat=System.currentTimeMillis()}
    val byte=try{input.read()}catch(_:SocketTimeoutException){continue};if(byte<0)return
    if(byte==10){val value=line.toString().trimEnd('\r');line.clear();if(overflow){overflow=false;continue}
     if(value.startsWith("user ",true)){
      val parts=value.split(Regex("\\s+"));val who=parts.getOrNull(1)?.uppercase().orEmpty();val index=parts.indexOf("pass");val code=parts.getOrNull(index+1)?.toIntOrNull()
      identity=who;peer.call=who;verified=AprsProtocol.validCallsign(who) && index>0 && code==passcode(who)
      val filter=value.substringAfter(" filter ","");peer.filter=filter.takeIf {it.isNotBlank()}?.let {PacketFilter(it)}
-     write("# logresp $who ${if(verified)"verified" else "unverified"}, APRSERJ64")
+     write("# logresp $who ${if(verified)"verified" else "unverified"}, APRSERJX")
     }else if(value.startsWith("#filter ")){peer.filter=PacketFilter(value.removePrefix("#filter "))}
     else if(verified){RadioPacket.parse(value)?.let {packet->
      if(packet.source!=identity && (packet.payload.startsWith('}') || packet.path.any {it.trimEnd('*') in listOf("TCPIP","TCPXX") || it.startsWith('q')}))return@let
@@ -95,7 +95,7 @@ internal class ServicePort(private val config:PortConfig,private val scope:Corou
    val output=cwop?:return false;val line=packet.copy(source=config.text("service_call"),path=listOf("TCPIP*")).line()
    synchronized(output){output.write((line+"\r\n").toByteArray(Charsets.US_ASCII));output.flush()};return true
   }
-  val line=(if(config.protocol=="Syslog-UDP")"<134>APRSERJ64: " else "")+packet.line()+"\r\n"
+  val line=(if(config.protocol=="Syslog-UDP")"<134>APRSERJX: " else "")+packet.line()+"\r\n"
   val bytes=line.toByteArray(Charsets.US_ASCII);var sent=false
   udp?.let {socket->peers.entries.removeIf {System.currentTimeMillis()-it.value>600000};peers.keys.filter {recipient==null || udpSources[recipient]==it}.forEach {peer->runCatching {socket.send(DatagramPacket(bytes,bytes.size,peer));sent=true}}}
   clients.forEach {(socket,peer)->

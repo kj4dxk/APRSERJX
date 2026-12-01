@@ -72,7 +72,7 @@ internal class PeerGroup(private val config:PeerGroupConfig,path:Path,
             }
             refresh()
         } catch(e:Exception){socket.close();db.close();throw e}
-        receiver=Thread(::receiveLoop,"APRSERJ64 peer group").apply {isDaemon=true;start()}
+        receiver=Thread(::receiveLoop,"APRSERJX peer group").apply {isDaemon=true;start()}
     }
     private fun elapsed()=nanoTime()/1_000_000
     private fun primary():String?=(peers.filterValues {!it.gone && it.eligible && elapsed()-it.seen<heartbeat*3}.keys+

@@ -16,7 +16,7 @@ internal object ConnectionProbe {
   val client=network.aprsClient()
   try {
    client.start(AprsIsConfig(identity,passcode.trim(),address.host,address.port,0.0,0.0,radiusKm=1,
-    application="APRSERJ64",applicationVersion=AppVersion.value))
+    application="APRSERJX",applicationVersion=AppVersion.value))
    val pattern=Regex("^#\\s*logresp\\s+${Regex.escape(identity)}\\s+",RegexOption.IGNORE_CASE)
    val replies=withTimeoutOrNull(timeoutMillis) {client.serverMessages.first {lines->lines.any {pattern.containsMatchIn(it)}}}
     ?: return "No login result from the server. Check the server address and Internet connection, then try again. Credentials were not verified."
@@ -37,7 +37,7 @@ internal object PasscodeRequest {
 My licensed name is: [ENTER YOUR FULL LICENSED NAME HERE]
 My callsign is: ${ConnectionSetup.normalizedCall(call).ifBlank {"[YOUR CALLSIGN]"}}
 
-I am using APRSERJ64 and would like assistance obtaining my APRS-IS passcode.
+I am using APRSERJX and would like assistance obtaining my APRS-IS passcode.
 I found your address in the APRSISCE/32 wiki. I understand that your passcode service supports APRSISCE/32 users; if my request is outside that scope, please direct me to the appropriate support.
 
 Thank you."""

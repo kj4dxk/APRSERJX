@@ -21,7 +21,7 @@ class DemoServer : AutoCloseable {
                     val reader = it.getInputStream().bufferedReader()
                     val writer = it.getOutputStream().bufferedWriter()
                     fun send(text: String) { writer.write(text); writer.flush() }
-                    send("# APRSERJ64 loopback demo\r\n")
+                    send("# APRSERJX loopback demo\r\n")
                     val login = reader.readLine() ?: return@use
                     val account = login.split(' ').getOrNull(1) ?: return@use
                     send("# logresp $account verified, server LOCAL-DEMO\r\n")

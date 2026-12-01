@@ -140,8 +140,8 @@ class MobileRadioIntegrationTest {
     }
 
     @Test fun direWolfKissAndRawAgwBench(): Unit = runBlocking {
-        val kiss=System.getenv("APRSERJ64_QA_DIREWOLF_KISS")
-        val agw=System.getenv("APRSERJ64_QA_DIREWOLF_AGW")
+        val kiss=System.getenv("APRSERJX_QA_DIREWOLF_KISS")
+        val agw=System.getenv("APRSERJX_QA_DIREWOLF_AGW")
         org.junit.Assume.assumeTrue("Optional Dire Wolf bench endpoints",kiss!=null && agw!=null)
         val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
         val fixture=RadioPacket("N0CALL","APRS",emptyList(),">Windows host write")

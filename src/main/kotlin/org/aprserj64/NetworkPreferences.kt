@@ -68,7 +68,7 @@ import org.aprsfoundation.core.AprsEndpoint
                         if (url.isNullOrBlank()) return
                         targets += label to {
                             val request=HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(5))
-                                .header("User-Agent","APRSERJ64/${AppVersion.value}").build()
+                                .header("User-Agent","APRSERJX/${AppVersion.value}").build()
                             model.network.probeWeb(request)
                         }
                     }

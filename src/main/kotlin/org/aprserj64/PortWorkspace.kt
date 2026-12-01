@@ -48,7 +48,7 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
     val issues=draft.issues()
     LaunchedEffect(port?.id,port?.protocol) {if(port?.protocol !in rawRadioProtocols) wiring=false}
     fun close() {if(draft.dirty) confirm="close" else dismiss()}
-    Window(icon=AppIcon.window,onCloseRequest={close()},title="Ports & connections — APRSERJ64",
+    Window(icon=AppIcon.window,onCloseRequest={close()},title="Ports & connections — APRSERJX",
         state=rememberWindowState(placement=WindowPlacement.Maximized,width=1500.dp,height=940.dp)) {
         MaterialTheme(colors=applicationColors(model)) {
             Surface(Modifier.fillMaxSize()) {Column(Modifier.fillMaxSize()) {

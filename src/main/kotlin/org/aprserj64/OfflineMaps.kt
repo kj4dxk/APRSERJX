@@ -68,7 +68,7 @@ class OfflineMaps(private val home:Path,private val scope:CoroutineScope,private
  internal fun tileRequest(template:String,t:Tile):HttpRequest {
   val url=template.replace("{z}",t.z.toString()).replace("{x}",t.x.toString()).replace("{y}",t.y.toString())
   return HttpRequest.newBuilder(URI(url)).timeout(java.time.Duration.ofSeconds(5))
-   .header("User-Agent","APRSERJ64/${AppVersion.value} (+${setting("services.source_url")})").build()
+   .header("User-Agent","APRSERJX/${AppVersion.value} (+${setting("services.source_url")})").build()
  }
  private fun onlineTile(source:String,tile:Tile,headers:Headers):MapTile {
   val builder=HttpRequest.newBuilder(tileRequest(source,tile),{_,_->true})

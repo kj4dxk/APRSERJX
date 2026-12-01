@@ -142,7 +142,7 @@ class ChatDatabaseTest {
         ChatDatabase(path).use { db -> DemoServer().use { server ->
             val chat=ChatSession("N0CALL-12",client,db,parent)
             try {
-                client.start(AprsIsConfig("N0CALL-12","12345","127.0.0.1",server.port,28.536725,-81.242932,application="APRSERJ64"))
+                client.start(AprsIsConfig("N0CALL-12","12345","127.0.0.1",server.port,28.536725,-81.242932,application="APRSERJX"))
                 withTimeout(10_000) {while(db.rows("N0CALL-12").size<2) delay(30)}
                 assertEquals(2,db.rows("N0CALL-12").size)
                 db.enqueue("N0CALL-12","N1CALL-7","Windows test")

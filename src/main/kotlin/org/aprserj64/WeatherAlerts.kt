@@ -19,14 +19,14 @@ class WeatherAlerts(private val setting:(String)->String,private val scope:Corou
  }
  private fun refresh(){try {
   val url=setting("weather.alerts_url").replace("{lat}",setting("position.latitude")).replace("{lon}",setting("position.longitude"))
-  val request=HttpRequest.newBuilder(URI(url)).header("User-Agent","APRSERJ64 (https://github.com/kj4dxk/APRSERJ64)").header("Accept","application/geo+json").timeout(java.time.Duration.ofSeconds(15)).build()
+  val request=HttpRequest.newBuilder(URI(url)).header("User-Agent","APRSERJX (https://github.com/kj4dxk/APRSERJX)").header("Accept","application/geo+json").timeout(java.time.Duration.ofSeconds(15)).build()
   val bytes=network.getWeb(request,4_000_000)
   var budget=20
   alerts.value=parse(String(bytes,Charsets.UTF_8)).map {alert->
    if(alert.geometry!=null || !setting("tactical.warning_polygons").toBoolean()) alert else {
     val shapes=alert.zones.take(20).mapNotNull {zone->zoneCache[zone] ?: runCatching {
      val uri=URI(zone);require(uri.scheme=="https" && uri.host==URI(url).host && budget-- > 0)
-     val data=network.getWeb(HttpRequest.newBuilder(uri).header("User-Agent","APRSERJ64").timeout(java.time.Duration.ofSeconds(5)).build(),2_000_000)
+     val data=network.getWeb(HttpRequest.newBuilder(uri).header("User-Agent","APRSERJX").timeout(java.time.Duration.ofSeconds(5)).build(),2_000_000)
      val geometry=Json.parseToJsonElement(String(data,Charsets.UTF_8)).jsonObject["geometry"] as? JsonObject ?: error("No boundary")
      if(zoneCache.size>=100) zoneCache.remove(zoneCache.keys.first());zoneCache[zone]=geometry;geometry
     }.getOrNull()}

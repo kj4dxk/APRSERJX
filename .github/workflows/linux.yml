@@ -1,8 +1,8 @@
-name: Windows portable
+name: Linux desktop
 on: [push, pull_request, workflow_dispatch]
 jobs:
-  build:
-    runs-on: windows-latest
+  linux:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,15 +15,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Test and package
-        shell: pwsh
-        run: ./gradlew.bat test core:test packagePortable --console=plain
+      - run: sudo apt-get update && sudo apt-get install -y fakeroot xvfb
+      - run: xvfb-run -a ./gradlew :core:test test packageDeb --console=plain
       - uses: actions/upload-artifact@v4
         with:
-          name: APRSERJ64-windows
-          path: |
-            build/portable/APRSERJ64.exe
-            build/reports/tests/
+          name: aprserjx-linux-amd64
+          path: build/compose/binaries/main/deb/*.deb
