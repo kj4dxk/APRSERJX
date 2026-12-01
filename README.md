@@ -1,6 +1,6 @@
 # APRSERJX for Linux
 
-APRSERJX is a native Linux desktop APRS client for following stations, exchanging messages and running a local radio or weather station. It shares its APRS protocol engine with APRSERJ64, APRSERJa and APRSERJi.
+APRSERJX is a native Linux desktop APRS client for following stations, exchanging messages and running a local radio or weather station. It shares its APRS protocol engine with APRSERJ64, APRSERJa and [APRSERJi for Apple devices](https://github.com/jpwatters/APRSERJi).
 
 **[Download the Linux release](https://github.com/kj4dxk/APRSERJX/releases/latest)** · [Operator manual](docs/index.md) · [Windows edition](https://github.com/kj4dxk/APRSERJ64)
 
