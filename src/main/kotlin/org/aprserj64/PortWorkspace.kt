@@ -73,7 +73,7 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
                 if(failure.isNotBlank()) HelpText(failure,Modifier.fillMaxWidth().background(MaterialTheme.colors.error.copy(alpha=0.18f)).padding(12.dp))
                 if(issues.isNotEmpty()) HelpText(issues.take(3).joinToString("\n"),Modifier.fillMaxWidth().background(wireColors.send.copy(alpha=0.15f)).padding(12.dp),fontSize=13.sp)
                 if(draft.values["position.source"] in listOf("gps_serial","gps_tcp","gpsd")) Row(Modifier.padding(horizontal=24.dp),verticalAlignment=Alignment.CenterVertically) {
-                    HelpText("Your GPS currently uses the earlier connection settings.",fontSize=12.sp,color=WorkspaceMuted)
+                    HelpText("Active GPS source: ${when(draft.values["position.source"]) {"gps_serial" -> draft.values["position.serial_port"].orEmpty().ifBlank {"Auto-detect serial device"}; "gps_tcp" -> draft.values["position.gps_endpoint"]; else -> draft.values["position.gpsd_endpoint"]}}",fontSize=12.sp,color=WorkspaceMuted)
                     HelpTextButton(UiHelp.action("Show it as a port"),onClick={selected=draft.importLegacyGps();page="Wiring"},enabled=draft.devices.size<32) {HelpText("Show it as a port")}
                 }
                 when(page) {
@@ -277,7 +277,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
     var scanError by remember {mutableStateOf(false)}
     fun refresh() {scope.launch {
         scanning=true;scanError=false
-        try {devices=withContext(Dispatchers.IO) {SerialPort.getCommPorts().map {it.systemPortName to it.descriptivePortName}}}
+        try {devices=withContext(Dispatchers.IO) {SerialPort.getCommPorts().map {it.systemPortPath to it.descriptivePortName}}}
         catch(cancelled: CancellationException) {throw cancelled}
         catch(_: Exception) {scanError=true}
         catch(_: LinkageError) {scanError=true} finally {scanning=false}
@@ -286,14 +286,14 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
     LaunchedEffect(transport) {if(transport in PortPreferences.comTransports) refresh()}
     if(values["protocol"]=="AGW" || values["protocol"] in PortPreferences.services) HelpText("TCP connection",color=WorkspaceMuted)
     else {
-        val labels=linkedMapOf("serial" to "USB / COM serial","spp" to "Bluetooth Classic SPP (COM)","tcp" to "TCP")
+        val labels=linkedMapOf("serial" to "USB / serial","spp" to "Bluetooth Classic SPP","tcp" to "TCP")
         if(values["protocol"]=="Simply(KISS)") labels["ble"]="Bluetooth LE KISS"
         ChoiceField("Connection",labels[transport].orEmpty(),labels.values.toList()) {label->
             set("transport",labels.entries.first {it.value==label}.key)
         }
     }
     if(transport in PortPreferences.comTransports) {
-        if(transport=="spp") HelpText("Pair the TNC in Windows and select its outgoing COM port.",color=WorkspaceMuted)
+        if(transport=="spp") HelpText("Pair the TNC and select its rfcomm serial device.",color=WorkspaceMuted)
         var menu by remember {mutableStateOf(false)}
         Row(verticalAlignment=Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
@@ -305,8 +305,8 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
             }
             HelpTextButton(UiHelp.action("Refresh"),onClick={refresh()},enabled=!scanning) {HelpText("Refresh")}
         }
-        HelpField(UiHelp.field("Serial device"),values["device"].orEmpty(),{set("device",it.trim())},label={HelpText("Serial device")},placeholder={HelpText("COM3")},modifier=Modifier.fillMaxWidth(),singleLine=true,fill=true)
-        if(scanError) HelpText("Device discovery unavailable. Enter the COM name manually.",fontSize=11.sp,color=WorkspaceMuted)
+        HelpField(UiHelp.field("Serial device"),values["device"].orEmpty(),{set("device",it.trim())},label={HelpText("Serial device")},placeholder={HelpText("/dev/ttyACM0")},modifier=Modifier.fillMaxWidth(),singleLine=true,fill=true)
+        if(scanError) HelpText("Device discovery unavailable. Enter the device path manually.",fontSize=11.sp,color=WorkspaceMuted)
         ChoiceField("Data bits",values["serial_data_bits"] ?: "8",listOf("5","6","7","8")) {set("serial_data_bits",it)}
         ChoiceField("Parity",values["serial_parity"] ?: "none",listOf("none","odd","even","mark","space")) {set("serial_parity",it)}
         ChoiceField("Stop bits",values["serial_stop_bits"] ?: "1",listOf("1","1.5","2")) {set("serial_stop_bits",it)}

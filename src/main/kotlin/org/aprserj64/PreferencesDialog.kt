@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
@@ -32,6 +33,7 @@ import kotlinx.serialization.json.*
         LaunchedEffect(initialSection,requestId) {window.toFront();window.requestFocus()}
         MaterialTheme(colors=MaterialTheme.colors) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
             HelpText("Settings",style=MaterialTheme.typography.h5)
+            HelpText(model.directory.resolve("settings.toml").toString(),fontSize=12.sp)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.weight(1f)) {
                 SectionNavigator(settingsSections,selected,Modifier.width(245.dp).fillMaxHeight(),model.settings.getProperty("callsign",""),onNavigate={if(it.startsWith("settings:")) selected=it.substringAfter(':') else onNavigate(it)}) {selected=it}

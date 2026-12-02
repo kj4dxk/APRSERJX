@@ -27,7 +27,7 @@ class GpsReceiver(private val config: BeaconConfiguration, scope: CoroutineScope
                     resource=AutoCloseable {port.closePort()}
                     port.setComPortParameters(config.integer("position.serial_baud"),8,SerialPort.ONE_STOP_BIT,SerialPort.NO_PARITY)
                     port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING,1000,0)
-                    check(port.openPort())
+                    check(port.openPort()) {"Cannot open ${port.systemPortPath}. Check device permissions and whether another program is using it."}
                     port.inputStream.use { readLines(it,decoder) }
                 } else {
                     val endpoint=config.gpsEndpoint()
@@ -39,7 +39,7 @@ class GpsReceiver(private val config: BeaconConfiguration, scope: CoroutineScope
                     }
                 }
             } catch(cancelled: CancellationException) {throw cancelled}
-            catch(_: Exception) {reading.value=reading.value.copy(valid=false,detail="GPS reconnecting")}
+            catch(e: Exception) {reading.value=reading.value.copy(valid=false,detail="GPS reconnecting: ${e.message ?: e.javaClass.simpleName}")}
             finally {runCatching {resource?.close()}; resource=null}
             delay(3000)
         }

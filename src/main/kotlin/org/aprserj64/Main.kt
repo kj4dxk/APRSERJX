@@ -90,8 +90,9 @@ fun main(args: Array<String>) {
     else model.connectSaved()
     val qaMetrics=startQaMetrics(model)
     application {
+        val bounds=remember {windowBounds(1480,900)}
         Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model.close(); exitApplication() }, title="APRSERJX",
-            state=rememberWindowState(width=1480.dp,height=900.dp)) {
+            state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
             MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
                     Surface(Modifier.fillMaxSize()) { LinuxMapHost(window) { App(model, args) { qaMetrics?.cancel(); model.close(); exitApplication() } } }
@@ -582,14 +583,27 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         }}
     }
     val state=rememberMapState(baseStyle=style,initialCameraPosition=initialCamera,content=layers)
-    val mapReady=software || state.style.loadState == StyleLoadState.Ready
+    var simpleMap by remember {mutableStateOf(false)}
+    val rasterUrl=remember(adaptiveBase,mapSettings) {
+        when {
+            !mapSettings.getProperty("map.online_enabled").toBoolean() -> null
+            adaptiveBase!=null -> adaptiveBase.url
+            offline -> mapSettings.getProperty("map.tile_url")
+            else -> model.offline.onlineTemplate(viewSettings.getProperty("map.tile_url"))
+        }
+    }
+    suspend fun moveMap(update:CameraUpdate) {
+        if(simpleMap) state.setCameraPosition(state.cameraPosition.copy(center=update.center ?: state.cameraPosition.center,zoom=update.zoom ?: state.cameraPosition.zoom))
+        else state.moveLinuxCamera(software,update)
+    }
+    val mapReady=simpleMap || software || state.style.loadState == StyleLoadState.Ready
     LaunchedEffect(request,mapReady){
         if(request!=null && mapReady){
             if(request.action!="locate"){
                 setMapFollow(request.action=="follow")
             }
             if(request.action!="unfollow")(stations+model.stations.value).firstOrNull {it.callsign==request.call}?.let {
-                state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude)))
+                moveMap(CameraUpdate(center=Position(it.longitude,it.latitude)))
             }
         }
     }
@@ -633,7 +647,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     } } }
     LaunchedEffect(selected,mapReady) {
         if(mapReady) stations.firstOrNull {it.callsign==selected}?.let {
-            state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude),bearing=0.0,pitch=0.0))
+            moveMap(CameraUpdate(center=Position(it.longitude,it.latitude),bearing=0.0,pitch=0.0))
         }
     }
     val followed=stations.firstOrNull {it.callsign==selected}
@@ -641,8 +655,8 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     chosenAlert?.let {alert->AlertDialog(onDismissRequest={chosenAlert=null},title={HelpText("${alert.severity}: ${alert.event}")},
         text={Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())) {HelpText(alert.headline);HelpText(alert.description);HelpText("Expires ${alert.expires}")}},
         confirmButton={HelpTextButton(UiHelp.action("Close"),onClick={chosenAlert=null}) {HelpText("Close")}})}
-    LaunchedEffect(mapReady,follow,followed?.latitude,followed?.longitude) {if(mapReady && follow && followed!=null) state.moveLinuxCamera(software,CameraUpdate(center=Position(followed.longitude,followed.latitude),bearing=0.0,pitch=0.0))}
-    LaunchedEffect(beaconCenter,mapReady) {if(mapReady) beaconCenter?.let {state.moveLinuxCamera(software,CameraUpdate(center=Position(it.longitude,it.latitude),zoom=if(it==localMap?.center) 16.0 else null,bearing=0.0,pitch=0.0))}}
+    LaunchedEffect(mapReady,follow,followed?.latitude,followed?.longitude) {if(mapReady && follow && followed!=null) moveMap(CameraUpdate(center=Position(followed.longitude,followed.latitude),bearing=0.0,pitch=0.0))}
+    LaunchedEffect(beaconCenter,mapReady) {if(mapReady) beaconCenter?.let {moveMap(CameraUpdate(center=Position(it.longitude,it.latitude),zoom=if(it==localMap?.center) 16.0 else null,bearing=0.0,pitch=0.0))}}
     fun stationAt(location:Position):AprsStation? {
         val tolerance=360.0*14/(512*Math.pow(2.0,state.cameraPosition.zoom))
         val radius=111195.0*tolerance*kotlin.math.cos(Math.toRadians(location.latitude))
@@ -664,24 +678,27 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             }
         }
     }) {
-        if(software) SoftwareMapImage(state,style,listOf(data,labels,geometry,trail,requestedRaster,localMap,preferencesRevision),
+        if(simpleMap) RasterStationMap(state,rasterUrl,mapSettings.getProperty("map.tile_size").toInt(),mapSettings.getProperty("map.maximum_zoom").toDouble().toInt(),
+            points,labels,viewSettings.getProperty("display.symbols").toBoolean(),{stationLabel(it,viewSettings,weather[it.callsign])},::selectPoint)
+        else if(software) SoftwareMapImage(state,style,listOf(data,labels,geometry,trail,requestedRaster,localMap,preferencesRevision),
             viewSettings.getProperty("map.minimum_zoom").toDouble(),viewSettings.getProperty("map.maximum_zoom").toDouble(),
             tapped={location -> stationAt(location)?.let {selectPoint(it.callsign)} },layers=layers)
         else MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false}; pitch {enabled=false}}},
             cameraConstraints=CameraConstraints {maxPitch=0.0; minZoom=viewSettings.getProperty("map.minimum_zoom").toDouble(); maxZoom=viewSettings.getProperty("map.maximum_zoom").toDouble()},renderOptions=RenderOptions {maximumFps=viewSettings.getProperty("map.maximum_fps").toInt()}, overlay={})
         Column(Modifier.align(Alignment.TopStart).padding(6.dp).background(Panel.copy(alpha=0.94f)).padding(6.dp)) {
             Row {
-                ActionIcon(AppIcons.Add,"Zoom in") {scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(viewSettings.getProperty("map.maximum_zoom").toDouble())))}}
-                ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {state.moveLinuxCamera(software,CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
-                HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {state.moveLinuxCamera(software,CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
+                ActionIcon(AppIcons.Add,"Zoom in") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(viewSettings.getProperty("map.maximum_zoom").toDouble())))}}
+                ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
+                HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {moveMap(CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
                 HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow station")}
+                HelpTextButton(UiHelp.action("Switch map renderer"),onClick={simpleMap=!simpleMap}) {HelpText(if(simpleMap) "Full map" else "Basic map")}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {showCoordinates=!showCoordinates}
             }
             if(showCoordinates) Column(Modifier.width(400.dp)) {
                 val requests=remember {kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity=1)}
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     HelpField(UiHelp.field("Location"),locationInput,{locationInput=it;coordinateReference=MapLocation(state.cameraPosition.center.latitude,state.cameraPosition.center.longitude)},Modifier.weight(1f).submitPlaceOnEnter(requests,locationResult.location==null && locationInput.isNotBlank()),label={HelpText("Location")},placeholder={HelpText("Place, coordinates, map link or Plus Code")},singleLine=true,isError=locationInput.isNotBlank() && locationResult.location==null,fill=true)
-                    HelpTextButton(UiHelp.action("Go"),onClick={locationResult.location?.let {p->if(follow)setMapFollow(false);scope.launch {state.moveLinuxCamera(software,CameraUpdate(center=Position(p.longitude,p.latitude),bearing=0.0,pitch=0.0))}}},enabled=locationResult.location!=null){HelpText("Go")}
+                    HelpTextButton(UiHelp.action("Go"),onClick={locationResult.location?.let {p->if(follow)setMapFollow(false);scope.launch {moveMap(CameraUpdate(center=Position(p.longitude,p.latitude),bearing=0.0,pitch=0.0))}}},enabled=locationResult.location!=null){HelpText("Go")}
                 }
                 if(locationInput.isNotBlank()) {
                     if(locationResult.location==null) PlaceSearch(locationInput,requests) { point -> locationInput=point.latitude.toString()+", "+point.longitude }
@@ -840,6 +857,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     var call by remember {mutableStateOf(model.settings.getProperty("callsign",""))}
     var pass by remember {mutableStateOf(model.settings.getProperty("passcode",""))}
     var manual by remember {mutableStateOf(ConnectionSetup.problem(call,pass)==null)}
+    var importedPosition by remember {mutableStateOf(false)}
     var imported by remember {mutableStateOf(false)}
     var importMessage by remember {mutableStateOf("")}
     var ssidMenu by remember {mutableStateOf(false)}
@@ -880,6 +898,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                         val profile=readLegacyLogin(picker.selectedFile.toPath())
                         call=profile.call;pass=profile.pass;receiveOnly=profile.receiveOnly
                         profile.endpoint?.let {host=it;preset=presets.indexOfFirst {server->server.endpoint==it}}
+                        importedPosition=profile.latitude!=null && profile.longitude!=null
                         if(profile.latitude!=null && profile.longitude!=null){lat=profile.latitude.toString();lon=profile.longitude.toString()}
                         imported=true;manual=false;validation="";importMessage=""
                     } catch(e:Exception) {importMessage=if(e is IllegalArgumentException && e.message in listOf("Choose an APRSIS32 XML file under 32 MB.","Choose an APRSIS32 configuration XML file.","This XML has no usable station callsign.","The saved APRS-IS passcode is invalid. Use manual setup.")) e.message.orEmpty() else "Unable to import this APRSIS32 configuration. Check the file or use manual setup."}
@@ -967,7 +986,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 if(validation.isBlank() && runCatching {AprsEndpoint.parse(host)}.isFailure) validation="Enter a valid APRS-IS server hostname and port, or choose a server from the list."
                 if(validation.isBlank() && runCatching {MapLocation(lat.toDouble(),lon.toDouble())}.isFailure) validation="Enter a valid receive-area center and check its decoded coordinates."
                 if(validation.isBlank()) {
-                    if(model.connect(call,credential,host,lat.toDoubleOrNull()?:Double.NaN,lon.toDoubleOrNull()?:Double.NaN,true)) dismiss()
+                    if(model.connect(call,credential,host,lat.toDoubleOrNull()?:Double.NaN,lon.toDoubleOrNull()?:Double.NaN,true,importFixedPosition=importedPosition)) dismiss()
                     else validation=model.error.value
                 }
             }){HelpText("Save & connect")}}
