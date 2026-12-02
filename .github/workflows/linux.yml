@@ -22,6 +22,8 @@ jobs:
       - run: xvfb-run -a ./gradlew :core:test test packageDeb --console=plain
       - name: Install and verify the package on Debian 12
         run: |
+          mkdir -p /usr/share/desktop-directories
+          dpkg-deb -f build/compose/binaries/main/deb/*.deb Depends
           apt-get install -y ./build/compose/binaries/main/deb/*.deb
           dpkg-query -W aprserjx
           ldd /opt/aprserjx/bin/aprserjx
@@ -33,3 +35,21 @@ jobs:
         with:
           name: aprserjx-linux-amd64
           path: build/compose/binaries/main/deb/*.deb
+
+  ubuntu-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        distribution: ['24.04', '26.04']
+    container: ubuntu:${{ matrix.distribution }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aprserjx-linux-amd64
+      - name: Check desktop package dependencies
+        run: |
+          apt-get update
+          mkdir -p /usr/share/desktop-directories
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
+          dpkg-query -W aprserjx
