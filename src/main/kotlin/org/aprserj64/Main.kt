@@ -583,7 +583,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         }}
     }
     val state=rememberMapState(baseStyle=style,initialCameraPosition=initialCamera,content=layers)
-    var simpleMap by remember {mutableStateOf(false)}
+    var simpleMap by remember(viewSettings.getProperty("map.basic_renderer")) {mutableStateOf(viewSettings.getProperty("map.basic_renderer","false").toBoolean())}
     val rasterUrl=remember(adaptiveBase,mapSettings) {
         when {
             !mapSettings.getProperty("map.online_enabled").toBoolean() -> null
@@ -691,7 +691,11 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
                 HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {moveMap(CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
                 HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow station")}
-                HelpTextButton(UiHelp.action("Switch map renderer"),onClick={simpleMap=!simpleMap}) {HelpText(if(simpleMap) "Full map" else "Basic map")}
+                HelpTextButton(UiHelp.action("Switch map renderer"),onClick={
+                    val next=!simpleMap
+                    val edited=java.util.Properties().apply {putAll(model.settings);setProperty("map.basic_renderer",next.toString())}
+                    if(model.savePreferences(edited,model.entities)) simpleMap=next
+                }) {HelpText(if(simpleMap) "Full map" else "Basic map")}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {showCoordinates=!showCoordinates}
             }
             if(showCoordinates) Column(Modifier.width(400.dp)) {

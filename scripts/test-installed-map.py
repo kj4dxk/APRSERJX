@@ -1,0 +1,49 @@
+"""Launch the installed desktop app against a local tile server and inspect the X11 framebuffer."""
+import http.server
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+from io import BytesIO
+from PIL import Image, ImageGrab
+
+color = (65, 166, 107)
+buf = BytesIO()
+Image.new("RGB", (256, 256), color).save(buf, format="PNG")
+tile = buf.getvalue()
+
+class Tiles(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.end_headers()
+        self.wfile.write(tile)
+
+with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Tiles) as server:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    text = Path("settings.example.toml").read_text()
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("tile_url ="):
+            lines[i] = 'tile_url = "http://127.0.0.1:%d/{z}/{x}/{y}.png"' % server.server_port
+        elif line.startswith("basic_renderer ="):
+            lines[i] = "basic_renderer = true"
+    Path(tmp, "settings.toml").write_text("\n".join(lines)+"\n")
+    child=subprocess.Popen(["/opt/aprserjx/bin/aprserjx","--demo"],env={**os.environ,"APRSERJX_HOME":tmp})
+    try:
+        for _ in range(60):
+            time.sleep(1)
+            assert child.poll() is None, child.returncode
+            frame = ImageGrab.grab().convert("RGB")
+            pixels = sum(1 for p in frame.resize((256,192), Image.Resampling.NEAREST).getdata() if p == color)
+            if pixels > 500:
+                print("Installed app displayed local raster tiles:", pixels, "sample pixels")
+                break
+        else:
+            raise RuntimeError("No tile pixels in installed application window")
+    finally:
+        child.terminate()
+        child.wait(timeout=15)
+        server.shutdown()

@@ -6,7 +6,7 @@ jobs:
     container: debian:bookworm
     steps:
       - name: Install Debian 12 build and display dependencies
-        run: apt-get update && apt-get install -y ca-certificates git curl unzip fakeroot dpkg-dev binutils xvfb xauth libgl1 libvulkan1 mesa-vulkan-drivers libasound2 libglib2.0-0 libjpeg62-turbo libpng16-16 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig
+        run: apt-get update && apt-get install -y python3-pil python3-tk ca-certificates git curl unzip fakeroot dpkg-dev binutils xvfb xauth libgl1 libvulkan1 mesa-vulkan-drivers libasound2 libglib2.0-0 libjpeg62-turbo libpng16-16 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -25,6 +25,7 @@ jobs:
           apt-get install -y ./build/compose/binaries/main/deb/*.deb
           dpkg-query -W aprserjx
           ldd /opt/aprserjx/bin/aprserjx
+          xvfb-run -a python3 scripts/test-installed-map.py
       - name: Report test failures
         if: failure()
         run: python3 -c "import glob, xml.etree.ElementTree as E; [print(f.text) for p in glob.glob('**/test-results/test/TEST-*.xml',recursive=True) for f in E.parse(p).iter('failure')]"
