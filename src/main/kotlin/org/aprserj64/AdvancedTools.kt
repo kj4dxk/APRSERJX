@@ -37,8 +37,8 @@ import kotlin.math.*
 
   "GPX import"->{
    val status by model.imports.status.collectAsState();val content by model.imports.content.collectAsState()
-   HelpText(status);HelpField(UiHelp.field("GPX file path"),path,{path=it},label={HelpText("GPX file path")},modifier=Modifier.fillMaxWidth(),fill=true)
-   Row {HelpButton(UiHelp.action("Add file"),onClick={work{withContext(Dispatchers.IO){MapImports.parse(model.directory.resolve(path),model.settings.getProperty("imports.maximum_points").toInt())};check(model.updateFeature("imports.gpx_files",encodedNames((names(model.settings.getProperty("imports.gpx_files"))+path).distinct())));"GPX file added"}},enabled=path.isNotBlank()&&!busy){HelpText("Add file")};HelpTextButton(UiHelp.action("Reload files"),onClick={model.imports.reload()}){HelpText("Reload files")}}
+   HelpText(status);HelpField(UiHelp.field("GPX or POS file path"),path,{path=it},label={HelpText("GPX or POS file path")},modifier=Modifier.fillMaxWidth(),fill=true)
+   Row {HelpButton(UiHelp.action("Add file"),onClick={work{withContext(Dispatchers.IO){MapImports.parse(model.directory.resolve(path),model.settings.getProperty("imports.maximum_points").toInt())};check(model.updateFeature("imports.gpx_files",encodedNames((names(model.settings.getProperty("imports.gpx_files"))+path).distinct())));"Map overlay added"}},enabled=path.isNotBlank()&&!busy){HelpText("Add file")};HelpTextButton(UiHelp.action("Reload files"),onClick={model.imports.reload()}){HelpText("Reload files")}}
    names(model.settings.getProperty("imports.gpx_files")).forEach {file->Row {HelpText(file,Modifier.weight(1f));HelpTextButton(UiHelp.action("Remove layer"),onClick={model.updateFeature("imports.gpx_files",encodedNames(names(model.settings.getProperty("imports.gpx_files"))-file))}){HelpText("Remove layer")}}}
    content.waypoints.take(100).forEach {w->HelpText("${w.name}: ${w.fix.latitude}, ${w.fix.longitude}")}
   }
@@ -99,3 +99,4 @@ import kotlin.math.*
  }.getOrElse{it.message?:"Check frequency object values"}}){HelpText("Create object")}
  if(result.isNotBlank())HelpText(result)
 }
+

@@ -6,10 +6,12 @@ APRSERJX is a native Linux desktop APRS client for following stations, exchangin
 
 ## Install and start
 
-Download the amd64 Debian package from Releases. In the download directory run:
+Download the amd64 Debian package from Releases. Open a terminal in the folder containing the downloaded file (usually ~/Downloads). Check that the file is present before installing:
 
 ```sh
-sudo apt install ./aprserjx_*.deb
+cd ~/Downloads
+ls -l aprserjx_*.deb
+sudo apt-get install ./aprserjx_*.deb
 /opt/aprserjx/bin/aprserjx
 ```
 
@@ -18,6 +20,10 @@ You can also launch APRSERJX from the desktop applications menu. To explore with
 A writable, unpacked distribution keeps `settings.toml`, station data and offline tiles beside its executable in `bin/`. The Debian package creates a personal launcher beside your settings in `$XDG_DATA_HOME/aprserjx` (normally `~/.local/share/aprserjx`). Existing Debian profiles keep their location. You can override either location with `APRSERJX_HOME`. **Help → Version** shows the active settings path.
 
 Choose **Help → Update from GitHub** to install a newer release for your account. APRSERJX verifies the Debian package against the release asset’s SHA-256 digest, installs it under `.updates` in your profile and restarts. The desktop menu and personal launcher both open the updated version.
+
+On OpenSUSE, download the x86_64 RPM and install it with `sudo zypper install ./aprserjx-*.rpm cpio`. The package includes Java. The in-app updater needs rpm2cpio and cpio to unpack verified updates without root access.
+
+If no package is downloaded yet, `python3 scripts/install-aprserjx.py` from a source checkout downloads the correct latest package, verifies its SHA-256 digest, and installs its exact filename. This avoids an unexpanded wildcard when the file is missing.
 
 ## Using the client
 
@@ -37,3 +43,4 @@ cd APRSERJX
 ```
 
 The package is written under `build/compose/binaries/main/deb/`. See [licensing](LICENSING.md) and [third-party notices](THIRD-PARTY.txt).
+

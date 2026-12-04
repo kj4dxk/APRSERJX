@@ -46,8 +46,10 @@ internal object LinuxUpdates {
         val version = release.getValue("tag_name").jsonPrimitive.content.removePrefix("v")
         require(versionFormat.matches(version)) { "Unrecognized release tag." }
         if (version <= AppVersion.value) return false
+        val rpm=Files.isExecutable(Path.of("/usr/bin/rpm")) && !Files.isExecutable(Path.of("/usr/bin/dpkg-deb"))
+        val pattern=if(rpm) Regex("""aprserjx[-_][0-9.]+.*\.x86_64\.rpm""") else Regex("""aprserjx_[0-9.]+_amd64\.deb""")
         val asset = release.getValue("assets").jsonArray.map { it.jsonObject }.single {
-            it.getValue("name").jsonPrimitive.content.matches(Regex("""aprserjx_[0-9.]+_amd64\.deb"""))
+            pattern.matches(it.getValue("name").jsonPrimitive.content)
         }
         val url = asset.getValue("browser_download_url").jsonPrimitive.content
         require(url.startsWith("https://github.com/kj4dxk/APRSERJX/releases/download/", ignoreCase=true))
@@ -56,7 +58,7 @@ internal object LinuxUpdates {
         val updates = Files.createDirectories(home.resolve(".updates"))
         val staging = Files.createTempDirectory(updates, "download-")
         try {
-            val deb = staging.resolve("update.deb")
+            val deb = staging.resolve(if(rpm) "update.rpm" else "update.deb")
             val download = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMinutes(10)).GET().build(),
                 HttpResponse.BodyHandlers.ofFile(deb))
             check(download.statusCode() == 200) { "Download returned HTTP ${download.statusCode()}." }
@@ -86,7 +88,13 @@ internal object LinuxUpdates {
         }
         check("sha256:" + HexFormat.of().formatHex(hash.digest()) == digest) { "Download checksum mismatch." }
         val unpacked = staging.resolve("unpacked")
-        check(ProcessBuilder("dpkg-deb", "-x", deb.toString(), unpacked.toString()).inheritIO().start().waitFor() == 0) { "Package extraction failed." }
+        if(deb.fileName.toString().endsWith(".rpm")) {
+            Files.createDirectories(unpacked)
+            val processes=ProcessBuilder.startPipeline(listOf(
+                ProcessBuilder("rpm2cpio",deb.toString()).redirectError(ProcessBuilder.Redirect.INHERIT),
+                ProcessBuilder("cpio","-id","--quiet","--no-absolute-filenames").directory(unpacked.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT)))
+            check(processes.map {it.waitFor()}.all {it==0}) {"RPM extraction failed; install rpm2cpio and cpio."}
+        } else check(ProcessBuilder("dpkg-deb", "-x", deb.toString(), unpacked.toString()).inheritIO().start().waitFor() == 0) { "Package extraction failed." }
         require(Files.isExecutable(unpacked.resolve("opt/aprserjx/bin/aprserjx")))
         if (!Files.exists(updates.resolve(version))) Files.move(unpacked, updates.resolve(version), ATOMIC_MOVE)
     }

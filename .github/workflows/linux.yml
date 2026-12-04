@@ -6,7 +6,7 @@ jobs:
     container: debian:bookworm
     steps:
       - name: Install Debian 12 build and display dependencies
-        run: apt-get update && apt-get install -y python3-pil python3-tk ca-certificates git curl unzip fakeroot dpkg-dev binutils xvfb xauth libgl1 libvulkan1 mesa-vulkan-drivers libasound2 libglib2.0-0 libjpeg62-turbo libpng16-16 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig
+        run: apt-get update && apt-get install -y rpm cpio python3-pil python3-tk ca-certificates git curl unzip fakeroot dpkg-dev binutils xvfb xauth libgl1 libvulkan1 mesa-vulkan-drivers libasound2 libglib2.0-0 libjpeg62-turbo libpng16-16 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - run: xvfb-run -a ./gradlew :core:test test packageDeb --console=plain
+      - run: xvfb-run -a ./gradlew :core:test test packageDeb packageRpm --console=plain
       - name: Install and verify the package on Debian 12
         run: |
           mkdir -p /usr/share/desktop-directories /usr/share/applications
@@ -35,7 +35,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: aprserjx-linux-amd64
-          path: build/compose/binaries/main/deb/*.deb
+          path: |
+            build/compose/binaries/main/deb/*.deb
+            build/compose/binaries/main/rpm/*.rpm
 
   ubuntu-install:
     needs: linux
@@ -52,12 +54,12 @@ jobs:
         run: |
           apt-get update
           mkdir -p /usr/share/desktop-directories /usr/share/applications
-          DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./deb/*.deb
           dpkg-query -W aprserjx
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [linux, ubuntu-install]
+    needs: [linux, ubuntu-install, opensuse-install]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -72,5 +74,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd release-assets
-          sha256sum *.deb > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" *.deb SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "APRSERJX $GITHUB_REF_NAME" --notes-file ../RELEASE-NOTES.txt
+          mv deb/*.deb rpm/*.rpm .
+          sha256sum *.deb *.rpm > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" *.deb *.rpm SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "APRSERJX $GITHUB_REF_NAME" --notes-file ../RELEASE-NOTES.txt
+
+  opensuse-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: opensuse/leap:16.0
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aprserjx-linux-amd64
+      - name: Install and check native RPM on OpenSUSE
+        run: |
+          zypper --non-interactive --no-gpg-checks install ./rpm/*.rpm
+          rpm -q aprserjx
+          ldd /opt/aprserjx/bin/aprserjx
+          test -x /opt/aprserjx/bin/aprserjx

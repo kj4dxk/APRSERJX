@@ -6,7 +6,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.aprsfoundation.core.*
 
-data class ImportedWaypoint(val name:String,val fix:AprsFix)
+data class ImportedWaypoint(val name:String,val fix:AprsFix,val symbolTable:Char='/',val symbol:Char='/',val comment:String=name)
 data class GpxContent(val shapes:List<TacticalGeometry>,val waypoints:List<ImportedWaypoint>)
 class MapImports(private val model:AppModel,private val scope:CoroutineScope) {
  val content=MutableStateFlow(GpxContent(emptyList(),emptyList()));val status=MutableStateFlow("")
@@ -38,6 +38,12 @@ class MapImports(private val model:AppModel,private val scope:CoroutineScope) {
  }
  companion object {
   fun parse(path:Path,limit:Int):GpxContent {
+   if(path.fileName.toString().endsWith(".pos",ignoreCase=true)) {
+    require(Files.size(path)<=20_000_000){"POS file exceeds 20 MB"}
+    return GpxContent(emptyList(),AprsPosFiles.parse(Files.readString(path),limit).map {
+     ImportedWaypoint(it.callsign,AprsFix(it.latitude,it.longitude,0),it.symbolTable,it.symbol,it.comment)
+    })
+   }
    require(Files.size(path)<=20_000_000){"GPX file exceeds 20 MB"}
    val factory=XMLInputFactory.newFactory();factory.setProperty(XMLInputFactory.SUPPORT_DTD,false);factory.setProperty("javax.xml.stream.isSupportingExternalEntities",false)
    val shapes=mutableListOf<TacticalGeometry>();val waypoints=mutableListOf<ImportedWaypoint>();var count=0

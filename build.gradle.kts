@@ -43,7 +43,7 @@ compose.desktop {
         mainClass = "org.aprserj64.MainKt"
         jvmArgs += listOf("--enable-native-access=ALL-UNNAMED", "-Xmx768m")
         nativeDistributions {
-            targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
+            targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb, org.jetbrains.compose.desktop.application.dsl.TargetFormat.Rpm)
             linux { menuGroup = "Network"; appCategory = "hamradio" }
             packageName = "aprserjx"
             // jpackage requires three numeric components, with major/minor <= 255.

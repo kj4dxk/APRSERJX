@@ -260,7 +260,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | --- | --- | --- |
 | `imports.bundled_osm` | `false` | Show bundled Boston map |
 | `imports.osm_file` | `""` | Local OpenStreetMap XML file |
-| `imports.gpx_files` | `[]` | GPX files to display (one per line) |
+| `imports.gpx_files` | `[]` | GPX or POS files to display (one per line) |
 | `imports.maximum_points` | `20000` | Maximum imported points |
 
 ## kiosk
