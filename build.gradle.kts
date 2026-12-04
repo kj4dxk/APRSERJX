@@ -92,6 +92,19 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
 }
 tasks.withType<Test>().configureEach { jvmArgs("--enable-native-access=ALL-UNNAMED") }
 
+tasks.register<Exec>("packageDebWithDependencies") {
+    dependsOn("createDistributable")
+    val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    doFirst {
+        commandLine(launcher.get().executablePath.asFile.parentFile.resolve("jpackage"),"--type","deb",
+            "--app-image",layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile,
+            "--dest",layout.buildDirectory.dir("compose/binaries/main/deb").get().asFile,
+            "--name","aprserjx","--app-version",distributionVersion,"--vendor","APRSERJX contributors",
+            "--linux-shortcut","--linux-menu-group","Network","--linux-app-category","hamradio",
+            "--linux-package-deps","libvulkan1,mesa-vulkan-drivers,libegl1")
+    }
+}
+
 // A Debian build host has no RPM database from which jpackage can infer these.
 // Use ELF capabilities so both OpenSUSE and Fedora resolve their native names.
 tasks.register<Exec>("packageRpmWithDependencies") {

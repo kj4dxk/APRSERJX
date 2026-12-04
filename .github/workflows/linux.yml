@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - run: xvfb-run -a ./gradlew :core:test test packageDeb packageRpmWithDependencies --console=plain
+      - run: xvfb-run -a ./gradlew :core:test test packageDebWithDependencies packageRpmWithDependencies --console=plain
       - name: Install and verify the package on Debian 12
         run: |
           mkdir -p /usr/share/desktop-directories /usr/share/applications

@@ -11,3 +11,5 @@ Linux tester repairs
 Use Help → Update from GitHub, allow the verified download and restart, then confirm 2026.12.04.0920 under Help. Your existing profile is retained. Physical radio and GPS hardware compatibility still needs testing on the original devices.
 
 Malformed POS entries are now skipped and reported while valid entries remain visible. Missing coordinate digits are not guessed.
+
+Debian packages also declare the Vulkan loader, Mesa Vulkan drivers and EGL dependencies needed by native libraries embedded inside application jars.
