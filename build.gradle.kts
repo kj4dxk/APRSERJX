@@ -123,7 +123,7 @@ tasks.register<Exec>("packageRpmWithDependencies") {
     val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
     doFirst {
         val dependencies=listOf("libX11.so.6","libXext.so.6","libXi.so.6","libXrender.so.1","libXtst.so.6","libfontconfig.so.1","libasound.so.2","libGL.so.1","libEGL.so.1","libvulkan.so.1")
-            .joinToString(",") {"$it()(64bit)"}+",cpio,python3,python3dist(dbus-python),python3dist(pygobject),bluez"
+            .joinToString(",") {"$it()(64bit)"}+",cpio,python3,(python3dist(dbus-python) or python3-dbus-python),python3dist(pygobject),bluez"
         commandLine(launcher.get().executablePath.asFile.parentFile.resolve("jpackage"),"--type","rpm",
             "--app-image",layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile,
             "--dest",layout.buildDirectory.dir("compose/binaries/main/rpm").get().asFile,

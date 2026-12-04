@@ -4,6 +4,8 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     container: debian:bookworm
+    env:
+      GRADLE_USER_HOME: /github/home/.gradle
     steps:
       - name: Install Debian 12 build and display dependencies
         run: apt-get update && apt-get install -y gpsd dbus python3-dbus python3-gi rpm cpio python3-pil python3-tk ca-certificates git curl unzip fakeroot dpkg-dev binutils xvfb xauth libgl1 libvulkan1 mesa-vulkan-drivers libasound2 libglib2.0-0 libjpeg62-turbo libpng16-16 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig
