@@ -6,14 +6,16 @@ Enable history in **Settings → History storage** and choose storage/track limi
 
 A track contains observations actually retained by the app. Missing reception or history limits leave gaps; a drawn line between points is not proof of travel along that exact route. Sending the latest recorded position in a message sends history, not necessarily the station's current location.
 
-## Import GPX files
+## Import GPX or POS files
 
-1. Place a GPX file in a stable location, preferably inside the portable folder.
+1. Place a GPX or APRS `.pos` file in a stable location, preferably inside the portable folder.
 2. Open **Tools → Import GPX** and enter its path.
 3. Select **Add file** and check the result.
 4. Use **Reload files** after updating a source file, or **Remove layer** to stop displaying it.
 
 Tracks, routes and named waypoints are supported. The import point/file limits keep very large files from overwhelming the display. A relative path is resolved from the application folder. Imported waypoints are map content, not necessarily APRS stations you can message.
+
+POS entries use `NAME!latitude/table/longitude/symbol` in the standard compact APRS position format (without the illustrative separators). Names, symbol tables, overlay characters and descriptions are preserved. Lines beginning with `*` or `#` are comments. Entries remain local overlays and are not transmitted. The same **Import GPX** tool accepts `.pos` paths.
 
 ## Automatic GPX and CSV logging
 

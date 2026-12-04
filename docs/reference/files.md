@@ -41,7 +41,7 @@ Close the application and copy the **whole portable folder** for a straightforwa
 
 ## Update or run another instance
 
-Close the program and replace its EXE with the new portable build. It extracts a new runtime payload while retaining settings and user data. Keep the previous EXE/folder backup until satisfied with the update.
+Choose **Help → Update from GitHub**. APRSERJX downloads the current package, verifies GitHub's SHA-256 digest, extracts it into the profile's `.updates` directory, and restarts. Settings and user data stay in the same profile. Debian installations use the `.deb`; RPM installations use the `.rpm` and need `rpm2cpio` and `cpio`. The system package does not need to be replaced for an in-app update.
 
 For a second simultaneous instance, use a separate folder and suitable account/SSID/device assignments. The launcher locks `data/running.lock` within one folder to protect its data; it does not globally prohibit multiple installations.
 

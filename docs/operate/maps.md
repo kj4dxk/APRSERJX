@@ -1,5 +1,7 @@
 # Maps, stations and offline use
 
+Use **Clear → Choose what to clear… → Clear received stations and objects** to hide the positions already received. New position reports appear as they arrive. The cutoff survives restart; history is retained. Imported GPX/POS layers are removed separately in the import tool.
+
 Use **Screen → Show callsigns** to label stations in the visible part of the map. **Maximum map labels** limits the number of labels placed in each window. The selected station gets first choice of space, followed by stations nearest the center of that window. When a label would cover another station symbol or label, APRSERJ64 tries the other sides of the symbol. Zooming in makes more room between stations.
 
 **Settings → Station display → Restore station positions on startup** is on by default. The map can show the last received positions before APRS-IS or a radio connects. Ages are measured from the original reception time. With a 30-minute station age limit, a station last heard 20 minutes before startup remains visible for 10 minutes. A station already 40 minutes old at startup remains visible for 20 minutes, until its total age reaches 60 minutes. A new position starts the usual 30-minute timer again. The first run after upgrading can recover coordinates from recorded tracks. Subsequent receptions also preserve the APRS symbol and position details.

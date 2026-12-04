@@ -4,6 +4,8 @@ A **protocol** describes the bytes (NMEA, KISS, AGW, text monitor). A **connecti
 
 ## Add a port
 
+For APRSIS32 migration, open **Configure → Radio & GPS ports → Import XML…**. Supported RFPort records are added to the editable draft, with saved enable/transmit choices and paths. Review device names and routing, then **Apply**. Windows COM names need the appropriate Linux device path. Unsupported device formats, commands or digipeater transforms are reported for manual setup. The station-login XML importer continues to import login fields separately.
+
 1. Select **Ports → Add port**.
 2. Choose a profile close to your hardware. Give the port a descriptive, unique name.
 3. Select its serial device and baud rate, or enter its TCP host and port.

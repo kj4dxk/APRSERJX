@@ -1,9 +1,11 @@
-Linux map display repairs
+Linux tester repairs
 
-Basic map tiles and station labels are clipped to the map viewport, keeping menus and side panels visible during pan and zoom.
+- Preserve Basic/Full map clipping, Full map panning and mouse-wheel zoom.
+- Import APRS .pos overlays through the Import GPX tool, preserving names, icons, overlay characters and descriptions. Overlays are local and never transmitted.
+- Clear received stations and objects from the view while retaining history; newly received positions reappear. The clear cutoff survives restarts.
+- Import supported APRSIS32 RFPort connections into the editable port draft. Review the draft and Apply; unsupported formats and digipeater transforms are reported for manual setup.
+- Add a native x86-64 RPM with declared graphics dependencies and an RPM-compatible in-app updater. Package checks cover OpenSUSE Leap 16.0, Debian 12 and Ubuntu 24.04/26.04.
+- Add scripts/install-aprserjx.py to download the correct release package, verify its digest, and install its exact filename, avoiding missing-file wildcard errors.
+- Update the shared core for reply-ACK compatibility and Unicode messaging.
 
-Full map now uses image-based presentation by default. It avoids the Vulkan/OpenGL external-memory extension missing from some Linux and virtual-machine graphics drivers. Dragging and mouse-wheel zoom remain available. Advanced installations can opt into native presentation with map.snapshot_renderer = false in settings.toml (restart required).
-
-Use the application's update command to download and verify the latest Debian package and restart into the updated version while retaining portable settings. Check the displayed version after restarting. A direct .deb download remains available below.
-
-GPS hardware behavior is unchanged in this release; please retest GPSd and native serial GPS and report the device path, baud rate, status, and any corrupt input seen outside the application.
+Use Help → Update from GitHub, allow the verified download and restart, then confirm 2026.12.04.0920 under Help. Your existing profile is retained. Physical radio and GPS hardware compatibility still needs testing on the original devices.
