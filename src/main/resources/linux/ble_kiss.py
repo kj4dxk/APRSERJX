@@ -57,10 +57,9 @@ class Bluez:
     def __init__(self):
         import dbus
         from dbus.mainloop.glib import DBusGMainLoop
-        from gi.repository import GLib, GLibUnix
+        from gi.repository import GLib
         DBusGMainLoop(set_as_default=True)
         self.dbus, self.glib = dbus, GLib
-        self.glib_unix = GLibUnix
         self.bus = dbus.SystemBus()
         if not self.bus.name_has_owner('org.bluez'):
             raise RuntimeError('Bluetooth service is unavailable. Attach an adapter and enable Bluetooth in system settings.')
@@ -165,8 +164,11 @@ class Bluez:
             return True
 
         self.glib.io_add_watch(sys.stdin, self.glib.IO_IN | self.glib.IO_HUP, read_commands)
+        # Wake periodically so Python signal handlers run even on older GLib
+        # bindings without GLibUnix, and release notifications on port close.
+        self.glib.timeout_add(250, lambda: True)
         for sig in (signal.SIGTERM, signal.SIGINT):
-            self.glib_unix.signal_add(self.glib.PRIORITY_DEFAULT, sig, lambda: (loop.quit(), False)[1])
+            signal.signal(sig, lambda *_: loop.quit())
         print('READY', file=sys.stderr, flush=True)
         loop.run()
         if errors:
