@@ -660,12 +660,14 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     LaunchedEffect(mapReady,follow,followed?.latitude,followed?.longitude) {if(mapReady && follow && followed!=null) moveMap(CameraUpdate(center=Position(followed.longitude,followed.latitude),bearing=0.0,pitch=0.0))}
     LaunchedEffect(beaconCenter,mapReady) {if(mapReady) beaconCenter?.let {moveMap(CameraUpdate(center=Position(it.longitude,it.latitude),zoom=if(it==localMap?.center) 16.0 else null,bearing=0.0,pitch=0.0))}}
     fun stationAt(location:Position):AprsStation? {
-        val tolerance=360.0*14/(512*Math.pow(2.0,state.cameraPosition.zoom))
-        val radius=111195.0*tolerance*kotlin.math.cos(Math.toRadians(location.latitude))
-        return points.map { station -> station to AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(station.latitude,station.longitude,0)) }
-            .minByOrNull { it.second }?.takeIf { it.second <= radius }?.first
+        val camera=state.cameraPosition
+        val width=dimensions.width/density.toDouble();val height=dimensions.height/density.toDouble()
+        val (x,y)=mapScreenPoint(location.latitude,location.longitude,camera.center.latitude,camera.center.longitude,camera.zoom,width,height)
+        return hitMapStation(points,labels,x,y,camera.center.latitude,camera.center.longitude,camera.zoom,width,height) {
+            StationSymbols.label(stationLabel(it,viewSettings,weather[it.callsign])).let {image->image.width to image.height}
+        }
     }
-    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state,software,simpleMap,points) {
+    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state,software,simpleMap,points,labels) {
         awaitPointerEventScope {
             while(true){
                 val event=awaitPointerEvent(PointerEventPass.Initial)
@@ -676,9 +678,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                         val call=if(software || simpleMap) {
                             val camera=state.cameraPosition
                             val location=offsetPosition(camera.center,camera.zoom,(point.x-dimensions.width/2.0)/density,(point.y-dimensions.height/2.0)/density)
-                            val radius=111195.0*360.0*18/(512*Math.pow(2.0,camera.zoom))*kotlin.math.cos(Math.toRadians(location.latitude))
-                            points.minByOrNull {AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(it.latitude,it.longitude,0))}
-                                ?.takeIf {AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(it.latitude,it.longitude,0))<=radius}?.callsign
+                            stationAt(location)?.callsign
                         } else state.queryRenderedFeatures(anchor,layerIds=setOf("aprs-stations")).firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content
                         call?.let {menuTarget=it to anchor}
                     }
