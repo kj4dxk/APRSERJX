@@ -88,7 +88,8 @@ jobs:
           name: aprserjx-linux-amd64
       - name: Install and check native RPM on OpenSUSE
         run: |
-          zypper --non-interactive --no-gpg-checks install ./rpm/*.rpm
+          mkdir -p /usr/share/desktop-directories /usr/share/applications
+          zypper --non-interactive --no-gpg-checks install ./rpm/*.rpm cpio
           rpm -q aprserjx
           ldd /opt/aprserjx/bin/aprserjx
           test -x /opt/aprserjx/bin/aprserjx
