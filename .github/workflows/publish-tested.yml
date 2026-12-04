@@ -1,0 +1,49 @@
+name: Publish tested Linux artifact
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        required: true
+      tag:
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify tested commit and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,urllib.request
+          run=os.environ['RUN_ID'];tag=os.environ['TAG']
+          assert run.isdigit() and re.fullmatch(r'\d{4}\.\d{2}\.\d{2}\.\d{4}',tag)
+          def get(path):
+              req=urllib.request.Request('https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']})
+              with urllib.request.urlopen(req) as response:return json.load(response)
+          workflow=get('/actions/runs/'+run)
+          ref=get('/git/ref/tags/'+tag)
+          assert workflow['head_sha']==ref['object']['sha']
+          assert workflow['conclusion']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: aprserjx-linux-amd64
+          path: release
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          cd release
+          mv deb/*.deb rpm/*.rpm .
+          sha256sum *.deb *.rpm > SHA256SUMS
+          gh api "repos/$GITHUB_REPOSITORY/contents/RELEASE-NOTES.txt?ref=$TAG" --jq .content | base64 -d | sed "s/2026.12.04.0920/$TAG/g" > notes.txt
+          gh release create "$TAG" *.deb *.rpm SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "APRSERJX $TAG" --notes-file notes.txt
