@@ -12,6 +12,36 @@ import org.junit.Assume.assumeTrue
 import kotlin.test.*
 
 class LinuxGpsTest {
+    @Test fun readsFixThroughRealGpsdDaemon(): Unit = runBlocking {
+        assumeTrue(System.getProperty("os.name")=="Linux" && Files.isExecutable(java.nio.file.Path.of("/usr/sbin/gpsd")))
+        ServerSocket(0).use {source->
+            val gpsPort=ServerSocket(0).use {it.localPort}
+            val sender=launch(Dispatchers.IO) {
+                source.accept().use {socket->
+                    try {while(isActive) {
+                        socket.getOutputStream().write(rmc().toByteArray())
+                        delay(300)
+                    }} catch(_:java.io.IOException) { }
+                }
+            }
+            val gpsd=ProcessBuilder("/usr/sbin/gpsd","-N","-n","-b","-S",gpsPort.toString(),"tcp://127.0.0.1:${source.localPort}")
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            try {
+                val settings=SettingsStore(Files.createTempDirectory("real-gpsd")).values.apply {
+                    setProperty("position.source","gpsd")
+                    setProperty("position.gpsd_endpoint","127.0.0.1:$gpsPort")
+                }
+                GpsReceiver(BeaconConfiguration(settings,emptyList()),this).use {receiver->
+                    val fix=withTimeout(20000){receiver.reading.first {it.valid}}.position!!.fix
+                    assertEquals(48.1173,fix.latitude,.0001)
+                    assertEquals(11.5166667,fix.longitude,.0001)
+                }
+            } finally {
+                gpsd.destroyForcibly();gpsd.waitFor();sender.cancel();source.close();sender.join()
+            }
+        }
+    }
+
     private fun rmc(valid: Boolean=true): String {
         val now=ZonedDateTime.now(ZoneOffset.UTC)
         val body="GPRMC,${now.format(DateTimeFormatter.ofPattern("HHmmss"))},${if(valid) "A" else "V"},4807.038,N,01131.000,E,0.0,0.0,${now.format(DateTimeFormatter.ofPattern("ddMMyy"))},,,A"
