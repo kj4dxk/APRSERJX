@@ -37,8 +37,8 @@ internal object LinuxUpdates {
         return true
     }
 
-    fun installLatest(home: Path, args: Array<String>): Boolean {
-        val api = URI("https://api.github.com/repos/kj4dxk/APRSERJX/releases/latest")
+    fun installLatest(home: Path, args: Array<String>, apiUrl: String): Boolean {
+        val api = URI(apiUrl)
         val request = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(30)).GET().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         check(response.statusCode() == 200) { "GitHub returned HTTP ${response.statusCode()}." }

@@ -335,7 +335,7 @@ fun main(args: Array<String>) {
                                     updateStatus="Checking GitHub for a newer release…"
                                     try {
                                         val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            LinuxUpdates.installLatest(model.directory, args)
+                                            LinuxUpdates.installLatest(model.directory, args, model.settings.getProperty("services.release_api_url"))
                                         }
                                         if (updated) closeForUpdate() else updateStatus="You have the latest version."
                                     } catch (error: Exception) { updateStatus=error.message ?: "Update failed." }

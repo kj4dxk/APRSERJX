@@ -62,6 +62,8 @@ class Bluez:
         DBusGMainLoop(set_as_default=True)
         self.dbus, self.glib = dbus, GLib
         self.bus = dbus.SystemBus()
+        if not self.bus.name_has_owner('org.bluez'):
+            raise RuntimeError('Bluetooth service is unavailable. Attach an adapter and enable Bluetooth in system settings.')
         self.manager = self.interface('/', 'org.freedesktop.DBus.ObjectManager')
         self.scanning = []
         self.device = None
