@@ -5,11 +5,10 @@ stdin: big-endian uint32 length followed by KISS bytes. No pairing changes or
 adapter power changes are made. Pair devices requiring authentication in KDE.
 API: https://bluez.readthedocs.io/en/latest/gatt-api/
 """
-import queue
+import os
 import signal
 import struct
 import sys
-import threading
 import time
 
 ADAPTER = 'org.bluez.Adapter1'
@@ -58,9 +57,10 @@ class Bluez:
     def __init__(self):
         import dbus
         from dbus.mainloop.glib import DBusGMainLoop
-        from gi.repository import GLib
+        from gi.repository import GLib, GLibUnix
         DBusGMainLoop(set_as_default=True)
         self.dbus, self.glib = dbus, GLib
+        self.glib_unix = GLibUnix
         self.bus = dbus.SystemBus()
         if not self.bus.name_has_owner('org.bluez'):
             raise RuntimeError('Bluetooth service is unavailable. Attach an adapter and enable Bluetooth in system settings.')
@@ -123,7 +123,7 @@ class Bluez:
         write_type = 'command' if 'write-without-response' in properties.get('Flags', []) else 'request'
         self.notify = self.interface(notify_path, CHAR)
         loop = self.glib.MainLoop()
-        pending = queue.Queue(maxsize=1)
+        pending = bytearray()
         errors = []
 
         def fail(error):
@@ -142,33 +142,31 @@ class Bluez:
                                      bus_name='org.bluez', path_keyword='path')
         self.notify.StartNotify()
 
-        def read_commands():
+        def read_commands(channel, condition):
             try:
-                while True:
-                    pending.put(command(sys.stdin.buffer))
-            except Exception as error:
-                pending.put(error)
-
-        def write_pending():
-            try:
-                payload = pending.get_nowait()
-            except queue.Empty:
-                return True
-            try:
-                if isinstance(payload, Exception):
-                    raise payload
-                for part in chunks(payload):
-                    writer.WriteValue(self.dbus.Array(part, signature='y'), {'type': write_type}, timeout=10)
-                print('OK', file=sys.stderr, flush=True)
+                incoming = os.read(sys.stdin.fileno(), 65536)
+                if not incoming:
+                    raise EOFError('Bluetooth input closed')
+                pending.extend(incoming)
+                while len(pending) >= 4:
+                    length, = struct.unpack('>I', pending[:4])
+                    if not 0 < length <= 65536:
+                        raise ValueError('Invalid Bluetooth write length')
+                    if len(pending) < length + 4:
+                        break
+                    payload = bytes(pending[4:length + 4])
+                    del pending[:length + 4]
+                    for part in chunks(payload):
+                        writer.WriteValue(self.dbus.Array(part, signature='y'), {'type': write_type}, timeout=10)
+                    print('OK', file=sys.stderr, flush=True)
             except Exception as error:
                 fail(error)
                 return False
             return True
 
-        self.glib.timeout_add(10, write_pending)
+        self.glib.io_add_watch(sys.stdin, self.glib.IO_IN | self.glib.IO_HUP, read_commands)
         for sig in (signal.SIGTERM, signal.SIGINT):
-            self.glib.unix_signal_add(self.glib.PRIORITY_DEFAULT, sig, lambda: (loop.quit(), False)[1])
-        threading.Thread(target=read_commands, daemon=True).start()
+            self.glib_unix.signal_add(self.glib.PRIORITY_DEFAULT, sig, lambda: (loop.quit(), False)[1])
         print('READY', file=sys.stderr, flush=True)
         loop.run()
         if errors:
