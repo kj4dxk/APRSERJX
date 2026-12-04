@@ -9,3 +9,5 @@ Linux tester repairs
 - Update the shared core for reply-ACK compatibility and Unicode messaging.
 
 Use Help → Update from GitHub, allow the verified download and restart, then confirm 2026.12.04.0920 under Help. Your existing profile is retained. Physical radio and GPS hardware compatibility still needs testing on the original devices.
+
+Malformed POS entries are now skipped and reported while valid entries remain visible. Missing coordinate digits are not guessed.
