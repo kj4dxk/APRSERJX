@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - run: xvfb-run -a ./gradlew :core:test test packageDeb packageRpm --console=plain
+      - run: xvfb-run -a ./gradlew :core:test test packageDeb packageRpmWithDependencies --console=plain
       - name: Install and verify the package on Debian 12
         run: |
           mkdir -p /usr/share/desktop-directories /usr/share/applications
@@ -93,3 +93,6 @@ jobs:
           rpm -q aprserjx
           ldd /opt/aprserjx/bin/aprserjx
           test -x /opt/aprserjx/bin/aprserjx
+          export LD_LIBRARY_PATH=/opt/aprserjx/lib/runtime/lib:/opt/aprserjx/lib/runtime/lib/server
+          ldd /opt/aprserjx/lib/runtime/lib/libawt_xawt.so | tee /tmp/native-libraries
+          ! grep 'not found' /tmp/native-libraries

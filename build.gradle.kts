@@ -9,6 +9,7 @@ plugins {
 group = "org.aprsfoundation.community"
 val releaseVersion = file("version.txt").readText().trim()
 val releaseTime = LocalDateTime.parse(releaseVersion, DateTimeFormatter.ofPattern("uuuu.MM.dd.HHmm"))
+val distributionVersion = "${releaseTime.year - 2000}.${releaseTime.monthValue}.${releaseTime.dayOfMonth * 1440 + releaseTime.hour * 60 + releaseTime.minute}"
 version = releaseVersion
 repositories { google(); mavenCentral() }
 kotlin { jvmToolchain(25) }
@@ -47,7 +48,7 @@ compose.desktop {
             linux { menuGroup = "Network"; appCategory = "hamradio" }
             packageName = "aprserjx"
             // jpackage requires three numeric components, with major/minor <= 255.
-            packageVersion = "${releaseTime.year - 2000}.${releaseTime.monthValue}.${releaseTime.dayOfMonth * 1440 + releaseTime.hour * 60 + releaseTime.minute}"
+            packageVersion = distributionVersion
             description = "Portable APRS mapping, messaging and radio gateway"
             vendor = "APRSERJ64 contributors"
             appResourcesRootDir.set(layout.buildDirectory.dir("portableResources"))
@@ -90,3 +91,20 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
     dependsOn(collectNotices)
 }
 tasks.withType<Test>().configureEach { jvmArgs("--enable-native-access=ALL-UNNAMED") }
+
+// A Debian build host has no RPM database from which jpackage can infer these.
+// Use ELF capabilities so both OpenSUSE and Fedora resolve their native names.
+tasks.register<Exec>("packageRpmWithDependencies") {
+    dependsOn("createDistributable")
+    val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    doFirst {
+        val dependencies=listOf("libX11.so.6","libXext.so.6","libXi.so.6","libXrender.so.1","libXtst.so.6","libfontconfig.so.1","libasound.so.2","libGL.so.1","libEGL.so.1","libvulkan.so.1")
+            .joinToString(",") {"$it()(64bit)"}+",cpio"
+        commandLine(launcher.get().executablePath.asFile.parentFile.resolve("jpackage"),"--type","rpm",
+            "--app-image",layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile,
+            "--dest",layout.buildDirectory.dir("compose/binaries/main/rpm").get().asFile,
+            "--name","aprserjx","--app-version",distributionVersion,"--vendor","APRSERJX contributors",
+            "--linux-shortcut","--linux-menu-group","Network","--linux-app-category","hamradio",
+            "--linux-rpm-license-type","AGPL-3.0-only","--linux-package-deps",dependencies)
+    }
+}
