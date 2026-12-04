@@ -60,6 +60,19 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
                     HelpTextButton(UiHelp.action("Redo"),onClick={draft.redo();failure="";wiring=false;if(draft.devices.none {it.id==selected}) selected=draft.devices.firstOrNull()?.id},enabled=draft.canRedo) {HelpText("Redo")}
                     HelpTextButton(UiHelp.action("Reload saved"),onClick={if(draft.dirty) confirm="reload" else {draft=PortWorkspaceDraft(model.settings,model.ports,model.entities);selected=draft.devices.firstOrNull()?.id}}) {HelpText("Reload saved")}
                     Spacer(Modifier.width(12.dp))
+                    HelpTextButton("Import supported radio connections from APRSIS32 XML into this draft. Review the ports before Apply.",onClick={
+                        val picker=javax.swing.JFileChooser().apply {dialogTitle="Import APRSIS32 radio ports"}
+                        if(picker.showOpenDialog(null)==javax.swing.JFileChooser.APPROVE_OPTION) {
+                            try {
+                                val result=readLegacyPorts(picker.selectedFile.toPath())
+                                require(draft.devices.size+result.ports.size<=32){"At most 32 ports can be configured"}
+                                draft.change {result.ports.forEach {p->p.setProperty("name",draft.uniqueName(p.getProperty("name")));draft.add(p)}}
+                                selected=draft.devices.lastOrNull()?.id
+                                failure="Imported ${result.ports.size} ports into the draft. Review device paths and routing, then Apply."+
+                                    if(result.skipped.isEmpty()) "" else " Unsupported ports need manual setup: "+result.skipped.joinToString()
+                            } catch(e:Exception){failure=e.message?:"Unable to import radio ports"}
+                        }
+                    }) {HelpText("Import XML…")}
                     HelpButton(UiHelp.action("+ Add port"),onClick={wizard=true},enabled=draft.devices.size<32) {HelpText("+ Add port")}
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal=24.dp),verticalAlignment=Alignment.CenterVertically) {
