@@ -15,9 +15,9 @@ import org.aprsfoundation.core.BleKissProfile
 
 internal data class BleTncDevice(val address: String, val name: String)
 
-/** A process per GATT connection keeps WinRT handles scoped to the enabled port. */
-internal class WindowsBleKiss(address: String) : AutoCloseable {
-    private val process=ProcessBuilder(listOf(executable.toString(),address.filter {it!=':' && it!='-'})+
+/** One BlueZ connection per enabled port; binary KISS stays separate from status. */
+internal class LinuxBleKiss(address: String) : AutoCloseable {
+    private val process=ProcessBuilder(listOf("python3",executable.toString(),address.filter {it!=':' && it!='-'})+
         BleKissProfile.entries.flatMap {listOf(it.service,it.write,it.notify)}).start()
     private val replies=ArrayBlockingQueue<String>(8)
     private val commands=DataOutputStream(process.outputStream)
@@ -26,10 +26,12 @@ internal class WindowsBleKiss(address: String) : AutoCloseable {
         override fun write(value: Int)=write(byteArrayOf(value.toByte()))
         override fun write(bytes: ByteArray, offset: Int, length: Int) {
             if(length==0) return
-            commands.writeInt(length)
-            commands.write(bytes,offset,length)
-            commands.flush()
-            expect("OK",15)
+            synchronized(commands) {
+                commands.writeInt(length)
+                commands.write(bytes,offset,length)
+                commands.flush()
+                expect("OK",15)
+            }
         }
     }
 
@@ -49,17 +51,18 @@ internal class WindowsBleKiss(address: String) : AutoCloseable {
     }
 
     override fun close() {
-        process.destroyForcibly()
+        process.destroy()
+        if(!process.waitFor(2,TimeUnit.SECONDS)) process.destroyForcibly()
         replies.offer("Bluetooth LE disconnected")
     }
 
     companion object {
         suspend fun discover(): List<BleTncDevice> = withContext(Dispatchers.IO) {
-            val process=ProcessBuilder(listOf(executable.toString(),"discover")+BleKissProfile.entries.map {it.service})
+            val process=ProcessBuilder(listOf("python3",executable.toString(),"discover")+BleKissProfile.entries.map {it.service})
                 .redirectErrorStream(true).start()
             val output=CompletableFuture.supplyAsync {process.inputStream.bufferedReader().use {it.readLines()}}
             try {
-                if(!process.waitFor(8,TimeUnit.SECONDS)) throw IOException("Bluetooth LE scan timed out")
+                if(!process.waitFor(15,TimeUnit.SECONDS)) throw IOException("Bluetooth LE scan timed out")
                 val lines=output.get(2,TimeUnit.SECONDS)
                 if(process.exitValue()!=0) throw IOException(lines.firstOrNull() ?: "Bluetooth LE unavailable")
                 lines.mapNotNull {line->
@@ -71,12 +74,12 @@ internal class WindowsBleKiss(address: String) : AutoCloseable {
         }
 
         private val executable by lazy {
-            val directory=Files.createTempDirectory("aprserj64-ble-")
+            val directory=Files.createTempDirectory("aprserjx-ble-")
             directory.toFile().deleteOnExit()
-            val path=directory.resolve("APRSERJ64.BleKiss.exe")
+            val path=directory.resolve("ble_kiss.py")
             path.toFile().deleteOnExit()
-            val resource=WindowsBleKiss::class.java.getResourceAsStream("/windows/APRSERJ64.BleKiss.exe")
-                ?: throw IOException("Bluetooth LE KISS is unavailable in this Linux release. Use a serial or TCP KISS port.")
+            val resource=LinuxBleKiss::class.java.getResourceAsStream("/linux/ble_kiss.py")
+                ?: throw IOException("Bluetooth LE bridge is missing from this installation.")
             resource.use {Files.copy(it,path)}
             path
         }

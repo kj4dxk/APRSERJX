@@ -328,7 +328,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
         HelpField(UiHelp.field("Bluetooth LE address"),values["device"].orEmpty(),{set("device",it.trim())},
             label={HelpText("Bluetooth LE address")},placeholder={HelpText("AA:BB:CC:DD:EE:FF")},modifier=Modifier.fillMaxWidth(),singleLine=true,fill=true)
         AdvertisedTncPicker("Find Bluetooth LE devices","No Bluetooth LE devices found",
-            {WindowsBleKiss.discover().map {it.name.ifBlank {"Bluetooth LE device"} to it.address}}) {set("device",it)}
+            {LinuxBleKiss.discover().map {it.name.ifBlank {"Bluetooth LE device"} to it.address}}) {set("device",it)}
     } else HelpField(UiHelp.field("Host:port"),values["endpoint"].orEmpty(),{set("endpoint",it.trim())},label={HelpText("Host:port")},placeholder={HelpText("Enter the TNC or GPS address")},modifier=Modifier.fillMaxWidth(),singleLine=true,fill=true)
     if(transport=="tcp" && values["protocol"] in PortPreferences.kissProtocols)
         AdvertisedTncPicker("Find advertised KISS TNCs","No KISS TNC advertisements found",

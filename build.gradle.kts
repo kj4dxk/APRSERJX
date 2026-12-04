@@ -92,6 +92,17 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
 }
 tasks.withType<Test>().configureEach { jvmArgs("--enable-native-access=ALL-UNNAMED") }
 
+// Re-run the desktop suite against installed package libraries on a tester VM.
+tasks.register<Zip>("linuxTestKit") {
+    dependsOn("testClasses")
+    archiveFileName.set("linux-test-kit.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("verification"))
+    from(sourceSets["test"].output) { into("classes") }
+    from(configurations.testRuntimeClasspath.map { test -> test.files - configurations.runtimeClasspath.get().files }) {
+        into("lib")
+    }
+}
+
 tasks.register<Exec>("packageDebWithDependencies") {
     dependsOn("createDistributable")
     val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
@@ -101,7 +112,7 @@ tasks.register<Exec>("packageDebWithDependencies") {
             "--dest",layout.buildDirectory.dir("compose/binaries/main/deb").get().asFile,
             "--name","aprserjx","--app-version",distributionVersion,"--vendor","APRSERJX contributors",
             "--linux-shortcut","--linux-menu-group","Network","--linux-app-category","hamradio",
-            "--linux-package-deps","libvulkan1,mesa-vulkan-drivers,libegl1")
+            "--linux-package-deps","libvulkan1,mesa-vulkan-drivers,libegl1,python3,python3-dbus,python3-gi,bluez")
     }
 }
 
@@ -112,7 +123,7 @@ tasks.register<Exec>("packageRpmWithDependencies") {
     val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
     doFirst {
         val dependencies=listOf("libX11.so.6","libXext.so.6","libXi.so.6","libXrender.so.1","libXtst.so.6","libfontconfig.so.1","libasound.so.2","libGL.so.1","libEGL.so.1","libvulkan.so.1")
-            .joinToString(",") {"$it()(64bit)"}+",cpio"
+            .joinToString(",") {"$it()(64bit)"}+",cpio,python3,python3dist(dbus-python),python3dist(pygobject),bluez"
         commandLine(launcher.get().executablePath.asFile.parentFile.resolve("jpackage"),"--type","rpm",
             "--app-image",layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile,
             "--dest",layout.buildDirectory.dir("compose/binaries/main/rpm").get().asFile,

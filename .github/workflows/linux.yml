@@ -20,7 +20,8 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      - run: xvfb-run -a ./gradlew :core:test test packageDebWithDependencies packageRpmWithDependencies --console=plain
+      - run: python3 scripts/test-ble-bridge.py
+      - run: xvfb-run -a ./gradlew :core:test test linuxTestKit packageDebWithDependencies packageRpmWithDependencies --console=plain
       - name: Install and verify the package on Debian 12
         run: |
           mkdir -p /usr/share/desktop-directories /usr/share/applications
@@ -39,6 +40,9 @@ jobs:
           path: |
             build/compose/binaries/main/deb/*.deb
             build/compose/binaries/main/rpm/*.rpm
+            build/verification/linux-test-kit.zip
+            build/test-results/test/*.xml
+            shared/aprs-core/build/test-results/jvmTest/*.xml
 
   ubuntu-install:
     needs: linux

@@ -145,7 +145,7 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
             input=port.inputStream
             output=port.outputStream
         } else if(config.text("transport")=="ble") {
-            val bridge=WindowsBleKiss(config.text("device"))
+            val bridge=LinuxBleKiss(config.text("device"))
             own(bridge)
             bridge.awaitReady()
             input=bridge.input

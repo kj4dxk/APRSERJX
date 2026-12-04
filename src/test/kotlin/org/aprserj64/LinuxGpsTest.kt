@@ -2,12 +2,64 @@
 package org.aprserj64
 
 import java.nio.file.Files
+import java.net.ServerSocket
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assume.assumeTrue
 import kotlin.test.*
 
 class LinuxGpsTest {
+    private fun rmc(valid: Boolean=true): String {
+        val now=ZonedDateTime.now(ZoneOffset.UTC)
+        val body="GPRMC,${now.format(DateTimeFormatter.ofPattern("HHmmss"))},${if(valid) "A" else "V"},4807.038,N,01131.000,E,0.0,0.0,${now.format(DateTimeFormatter.ofPattern("ddMMyy"))},,,A"
+        return "$"+body+"*"+body.fold(0){sum,c->sum xor c.code}.toString(16).padStart(2,'0').uppercase()+"\r\n"
+    }
+
+    @Test fun gpsdWatchNoiseLostFixAndReconnect(): Unit = runBlocking {
+        ServerSocket(0).use {server->
+            val settings=SettingsStore(Files.createTempDirectory("gpsd-reconnect")).values.apply {
+                setProperty("position.source","gpsd")
+                setProperty("position.gpsd_endpoint","127.0.0.1:${server.localPort}")
+            }
+            val watch=CompletableDeferred<String>()
+            val send=java.util.concurrent.LinkedBlockingQueue<String>()
+            val peer=launch(Dispatchers.IO) {
+                repeat(2) {
+                    server.accept().use {socket->
+                        val request=socket.getInputStream().bufferedReader().readLine()
+                        watch.complete(request)
+                        while(isActive) {
+                            val text=send.poll(1,java.util.concurrent.TimeUnit.SECONDS) ?: continue
+                            if(text=="CLOSE") break
+                            socket.getOutputStream().write(text.toByteArray())
+                            socket.getOutputStream().flush()
+                        }
+                    }
+                }
+            }
+            try {
+                GpsReceiver(BeaconConfiguration(settings,emptyList()),this).use {receiver->
+                    assertTrue(withTimeout(8000){watch.await()}.contains("\"nmea\":true"))
+                    send.put("garbled wrong-baud bytes\r\n"+"x".repeat(300)+"\r\n"+rmc().replace(Regex("\\*[0-9A-F]{2}"),"*00"))
+                    delay(300)
+                    assertFalse(receiver.reading.value.valid)
+                    send.put("receiver-prefix:"+rmc())
+                    val first=withTimeout(8000){receiver.reading.first {it.valid}}.position!!
+                    assertEquals(48.1173,first.fix.latitude,.0001)
+                    send.put(rmc(false))
+                    withTimeout(8000){receiver.reading.first {!it.valid && it.detail=="No GPS fix"}}
+                    send.put("CLOSE")
+                    withTimeout(8000){receiver.reading.first {it.detail=="GPS disconnected" || "reconnecting" in it.detail}}
+                    send.put(rmc())
+                    withTimeout(12000){receiver.reading.first {it.valid}}
+                }
+            } finally {peer.cancel();server.close();peer.join()}
+        }
+    }
+
     @Test fun serialReceiverReadsLinuxDevicePath() = runBlocking {
         assumeTrue(System.getProperty("os.name")=="Linux")
         val program="""
