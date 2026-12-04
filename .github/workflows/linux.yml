@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
 
       - run: xvfb-run -a ./gradlew :core:test test packageDebWithDependencies packageRpmWithDependencies --console=plain
       - name: Install and verify the package on Debian 12
