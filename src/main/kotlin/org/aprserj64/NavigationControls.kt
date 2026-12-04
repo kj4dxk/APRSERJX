@@ -87,7 +87,9 @@ internal fun navigationResults(query:String,ownCall:String=""):List<NavigationSe
     entries.forEach {entry->
      val active=entry.id==selected
      Surface(color=if(active)MaterialTheme.colors.primary.copy(alpha=.18f) else Color.Transparent,shape=RoundedCornerShape(6.dp)) {
-      HelpText(entry.title,Modifier.fillMaxWidth().clickable {if(query.isBlank()) onSelect(entry.id) else onNavigate(entry.id)}.padding(horizontal=10.dp,vertical=11.dp),fontSize=13.sp,fontWeight=if(active)FontWeight.Bold else FontWeight.Normal,color=if(active)MaterialTheme.colors.primary else MaterialTheme.colors.onSurface,help=UiHelp.section(entry.title,entry.keywords))
+      HelpArea(UiHelp.section(entry.title,entry.keywords),Modifier.fillMaxWidth().clickable {if(query.isBlank()) onSelect(entry.id) else onNavigate(entry.id)}) {
+       Text(entry.title,Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=11.dp),fontSize=13.sp,fontWeight=if(active)FontWeight.Bold else FontWeight.Normal,color=if(active)MaterialTheme.colors.primary else MaterialTheme.colors.onSurface)
+      }
      }
     }
    }
