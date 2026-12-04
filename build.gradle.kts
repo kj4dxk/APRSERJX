@@ -103,8 +103,26 @@ tasks.register<Zip>("linuxTestKit") {
     }
 }
 
-tasks.register<Exec>("packageDebWithDependencies") {
+val prepareLinuxLauncher=tasks.register("prepareLinuxLauncher") {
     dependsOn("createDistributable")
+    doLast {
+        val root=layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile
+        val launcher=root.resolve("bin/aprserjx")
+        val native=root.resolve("libexec/aprserjx")
+        native.parentFile.mkdirs()
+        val elf=launcher.inputStream().use {it.readNBytes(4)}.contentEquals(byteArrayOf(0x7f,0x45,0x4c,0x46))
+        if(elf) launcher.copyTo(native,overwrite=true)
+        check(native.isFile) {"Native Linux launcher missing"}
+        check(native.setExecutable(true,false))
+        // Older installed updaters also inherit the flag. Sanitize before the
+        // native entry point so those versions can update directly to this one.
+        launcher.writeText("#!/bin/sh\nunset _JPACKAGE_LAUNCHER\nexec \"\$(dirname -- \"\$(readlink -f -- \"\$0\")\")/../libexec/aprserjx\" \"\$@\"\n")
+        check(launcher.setExecutable(true,false))
+    }
+}
+
+tasks.register<Exec>("packageDebWithDependencies") {
+    dependsOn(prepareLinuxLauncher)
     val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
     doFirst {
         commandLine(launcher.get().executablePath.asFile.parentFile.resolve("jpackage"),"--type","deb",
@@ -119,7 +137,7 @@ tasks.register<Exec>("packageDebWithDependencies") {
 // A Debian build host has no RPM database from which jpackage can infer these.
 // Use ELF capabilities so both OpenSUSE and Fedora resolve their native names.
 tasks.register<Exec>("packageRpmWithDependencies") {
-    dependsOn("createDistributable")
+    dependsOn(prepareLinuxLauncher)
     val launcher=javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
     doFirst {
         val dependencies=listOf("libX11.so.6","libXext.so.6","libXi.so.6","libXrender.so.1","libXtst.so.6","libfontconfig.so.1","libasound.so.2","libGL.so.1","libEGL.so.1","libvulkan.so.1")

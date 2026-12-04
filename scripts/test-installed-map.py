@@ -32,7 +32,9 @@ def check_renderer(basic):
         elif line.startswith("basic_renderer ="):
             lines[i] = "basic_renderer = " + str(basic).lower()
     Path(tmp, "settings.toml").write_text("\n".join(lines)+"\n")
-    child=subprocess.Popen(["/opt/aprserjx/bin/aprserjx","--demo"],env={**os.environ,"APRSERJX_HOME":tmp})
+    # A jpackage parent sets this private marker. It must not suppress the
+    # child launcher's config when an older version restarts into an update.
+    child=subprocess.Popen(["/opt/aprserjx/bin/aprserjx","--demo"],env={**os.environ,"APRSERJX_HOME":tmp,"_JPACKAGE_LAUNCHER":"1"})
     try:
         for _ in range(60):
             time.sleep(1)

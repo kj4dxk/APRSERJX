@@ -30,6 +30,9 @@ internal object LinuxUpdates {
         if (!Files.isExecutable(binary) || System.getProperty("jpackage.app-path") == binary.toString()) return false
         ProcessBuilder(listOf(binary.toString()) + args).apply {
             environment()["APRSERJX_HOME"] = home.toString()
+            // jpackage marks its own JVM invocation. Inheriting this bypasses
+            // the child launcher's configuration and prints Java usage instead.
+            environment().remove("_JPACKAGE_LAUNCHER")
             if (waitForExit) environment()["APRSERJX_WAIT_PID"] = ProcessHandle.current().pid().toString()
             else environment().remove("APRSERJX_WAIT_PID")
             inheritIO()

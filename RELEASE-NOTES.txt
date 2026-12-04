@@ -1,5 +1,6 @@
-Linux parity and regression testing — 2026.12.04.1225
+Linux parity, updater restart and regression testing — 2026.12.04.1250
 
+- Fix updater restarts by clearing jpackage's inherited private launcher marker. The packaged entry point also clears it, allowing older installed versions to update directly.
 - Callsign labels now accept left and right clicks in both Basic and software Full maps, including labels displaced from overlapping station icons.
 - Basic map mouse-wheel zoom and Full map station hit testing/context menus now match APRSERJ64; keep the software-safe renderer and header clipping.
 - Capture opening, startup-command outcomes and retry errors even when a radio port receives no packets. Packet Monitor exposes connection log streams without treating logs as invalid APRS packets.
@@ -9,5 +10,5 @@ Linux parity and regression testing — 2026.12.04.1225
 - Preserve POS overlays, clear-view persistence, XML draft imports, GPS serial device paths, DEB/RPM support and existing user profiles.
 - The updater reads its configured release API address from service settings; downloads still require the expected GitHub release asset origin and checksum.
 
-Update with Help → Update from GitHub and confirm version 2026.12.04.1225 after restart.
+Update with Help → Update from GitHub and confirm version 2026.12.04.1250 after restart.
 Hardware-free tests use local fixtures and do not establish physical radio/GPS compatibility.
