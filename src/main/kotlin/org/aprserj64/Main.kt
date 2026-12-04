@@ -81,6 +81,7 @@ fun main(args: Array<String>) {
         javax.swing.JOptionPane.showMessageDialog(null,"Unable to load settings.toml in $home. Check the settings syntax and values. Your file has not been reset.","APRSERJX",javax.swing.JOptionPane.ERROR_MESSAGE)
         return
     }
+    configureMapDiagnostics(model.settings.getProperty("map.log_repeat_seconds","60").toLong(),System.getProperty("aprserj64.probe")=="true")
     DefaultMapRuntime.configure {
         cacheFile = kotlinx.io.files.Path(home.resolve("cache/tiles.db").toString())
         maximumCacheSizeBytes = model.settings.getProperty("map.cache_megabytes").toLong() * 1024 * 1024
@@ -664,7 +665,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         return points.map { station -> station to AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(station.latitude,station.longitude,0)) }
             .minByOrNull { it.second }?.takeIf { it.second <= radius }?.first
     }
-    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state,software,points) {
+    Box(modifier.onSizeChanged {dimensions=it}.pointerInput(state,software,simpleMap,points) {
         awaitPointerEventScope {
             while(true){
                 val event=awaitPointerEvent(PointerEventPass.Initial)
@@ -672,8 +673,14 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                     val point=event.changes.first().position
                     val anchor=DpOffset(point.x.toDp(),point.y.toDp())
                     scope.launch {
-                        val hits=state.queryRenderedFeatures(anchor,layerIds=setOf("aprs-stations"))
-                        hits.firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content?.let {menuTarget=it to anchor}
+                        val call=if(software || simpleMap) {
+                            val camera=state.cameraPosition
+                            val location=offsetPosition(camera.center,camera.zoom,(point.x-dimensions.width/2.0)/density,(point.y-dimensions.height/2.0)/density)
+                            val radius=111195.0*360.0*18/(512*Math.pow(2.0,camera.zoom))*kotlin.math.cos(Math.toRadians(location.latitude))
+                            points.minByOrNull {AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(it.latitude,it.longitude,0))}
+                                ?.takeIf {AdaptiveBeaconPolicy.distance(AprsFix(location.latitude,location.longitude,0),AprsFix(it.latitude,it.longitude,0))<=radius}?.callsign
+                        } else state.queryRenderedFeatures(anchor,layerIds=setOf("aprs-stations")).firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content
+                        call?.let {menuTarget=it to anchor}
                     }
                 }
             }
