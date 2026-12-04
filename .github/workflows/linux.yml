@@ -22,7 +22,7 @@ jobs:
       - run: xvfb-run -a ./gradlew :core:test test packageDeb --console=plain
       - name: Install and verify the package on Debian 12
         run: |
-          mkdir -p /usr/share/desktop-directories
+          mkdir -p /usr/share/desktop-directories /usr/share/applications
           dpkg-deb -f build/compose/binaries/main/deb/*.deb Depends
           apt-get install -y ./build/compose/binaries/main/deb/*.deb
           dpkg-query -W aprserjx
@@ -51,7 +51,7 @@ jobs:
       - name: Check desktop package dependencies
         run: |
           apt-get update
-          mkdir -p /usr/share/desktop-directories
+          mkdir -p /usr/share/desktop-directories /usr/share/applications
           DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
           dpkg-query -W aprserjx
 
