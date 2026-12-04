@@ -108,15 +108,16 @@ val prepareLinuxLauncher=tasks.register("prepareLinuxLauncher") {
     doLast {
         val root=layout.buildDirectory.dir("compose/binaries/main/app/aprserjx").get().asFile
         val launcher=root.resolve("bin/aprserjx")
-        val native=root.resolve("libexec/aprserjx")
+        val native=root.resolve("bin/aprserjx-native")
         native.parentFile.mkdirs()
         val elf=launcher.inputStream().use {it.readNBytes(4)}.contentEquals(byteArrayOf(0x7f,0x45,0x4c,0x46))
         if(elf) launcher.copyTo(native,overwrite=true)
         check(native.isFile) {"Native Linux launcher missing"}
         check(native.setExecutable(true,false))
+        root.resolve("lib/app/aprserjx.cfg").copyTo(root.resolve("lib/app/aprserjx-native.cfg"),overwrite=true)
         // Older installed updaters also inherit the flag. Sanitize before the
         // native entry point so those versions can update directly to this one.
-        launcher.writeText("#!/bin/sh\nunset _JPACKAGE_LAUNCHER\nexec \"\$(dirname -- \"\$(readlink -f -- \"\$0\")\")/../libexec/aprserjx\" \"\$@\"\n")
+        launcher.writeText("#!/bin/sh\nunset _JPACKAGE_LAUNCHER\nexec \"\$(dirname -- \"\$(readlink -f -- \"\$0\")\")/aprserjx-native\" \"\$@\"\n")
         check(launcher.setExecutable(true,false))
     }
 }
