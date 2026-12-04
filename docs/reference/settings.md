@@ -236,6 +236,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `display.tracking_calls` | `[]` | Saved tracking windows (up to 8) |
 | `display.follow` | `false` | Follow selected station |
 | `display.follow_call` | `""` | Followed station callsign |
+| `display.cleared_before_millis` | `0` | Hide received positions at or before this time (Unix milliseconds) |
 
 ## groups
 
