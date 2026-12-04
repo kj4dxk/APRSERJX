@@ -21,7 +21,8 @@ class Tiles(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(tile)
 
-with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Tiles) as server:
+def check_renderer(basic):
+  with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Tiles) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     text = Path("settings.example.toml").read_text()
     lines = text.splitlines()
@@ -29,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127
         if line.startswith("tile_url ="):
             lines[i] = 'tile_url = "http://127.0.0.1:%d/{z}/{x}/{y}.png"' % server.server_port
         elif line.startswith("basic_renderer ="):
-            lines[i] = "basic_renderer = true"
+            lines[i] = "basic_renderer = " + str(basic).lower()
     Path(tmp, "settings.toml").write_text("\n".join(lines)+"\n")
     child=subprocess.Popen(["/opt/aprserjx/bin/aprserjx","--demo"],env={**os.environ,"APRSERJX_HOME":tmp})
     try:
@@ -39,7 +40,10 @@ with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127
             frame = ImageGrab.grab().convert("RGB")
             pixels = sum(1 for p in frame.resize((256,192), Image.Resampling.NEAREST).getdata() if p == color)
             if pixels > 500:
-                print("Installed app displayed local raster tiles:", pixels, "sample pixels")
+                # Tiles must never paint into the title/menu/ribbon region.
+                header = frame.crop((0, 0, frame.width, 140))
+                assert color not in header.getdata(), "Map tiles escaped into the application header"
+                print("Installed", "Basic" if basic else "Full", "map displayed clipped tiles:", pixels, "sample pixels")
                 break
         else:
             raise RuntimeError("No tile pixels in installed application window")
@@ -47,3 +51,6 @@ with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127
         child.terminate()
         child.wait(timeout=15)
         server.shutdown()
+
+for basic in (True, False):
+    check_renderer(basic)
