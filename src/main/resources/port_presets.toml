@@ -25,14 +25,14 @@ name = "Bluetooth or USB KISS TNC"
 protocol = "Simply(KISS)"
 transport = "serial"
 device = ""
-notes = "Pair a Bluetooth SPP TNC in Windows or connect USB, then select its outgoing COM port. BLE-only devices need a compatible bridge."
+notes = "Pair a Bluetooth SPP TNC and select its rfcomm serial device, or connect USB and select its /dev/tty device. For BLE KISS, choose the Bluetooth LE connection and scan for the TNC."
 enabled = false
 [[port_presets]]
 name = "USB or Bluetooth GPS"
 protocol = "NMEA"
 transport = "serial"
 device = ""
-notes = "Select the receiver's COM port and baud rate. Bluetooth receivers must expose a serial port."
+notes = "Select the receiver's /dev/tty or /dev/serial/by-id device and baud rate. Bluetooth receivers must expose an rfcomm serial device. GPSd can be configured as a separate position source."
 enabled = false
 [[port_presets]]
 name = "ISS / satellite KISS"

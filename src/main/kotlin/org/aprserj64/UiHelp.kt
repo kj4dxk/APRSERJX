@@ -93,7 +93,7 @@ internal object UiHelp {
   "Read weather input" to "Read and validate the configured local weather data, including freshness and required fields.",
   "+ Add rule" to "Add a digipeater rule to the draft. Specify its matching alias, replacement path and output before applying.",
   "Add to map" to "Add the selected data to the map display.",
-  "Browse" to "Choose a local file using the Windows file picker.",
+  "Browse" to "Choose a local file using the file picker.",
   "Choose symbol" to "Choose the APRS symbol sent with this position or object. The symbol table selects primary, alternate or overlaid artwork.",
   "Choose which objects use this port →" to "Open the object routing table to select Internet and radio destinations for each object.",
   "Create object" to "Create a configured APRS object from these entries. Review its position, schedule and output route in Settings → Objects.",
@@ -163,7 +163,7 @@ internal object UiHelp {
   label.contains("URL",true)->"$label. Enter the configured service address. Tile templates must retain {z}, {x} and {y}; server fields accept a host and port."
   label.contains("host:port",true)->"Enter the device or server's network hostname/IP and TCP port, separated by a colon. Use [IPv6]:port for IPv6."
   label.contains("baud",true)->"Serial speed in bits per second. It must match the GPS/TNC setting; the wrong speed prevents useful decoding."
-  label.contains("Serial device",true) || label.contains("serial port",true)->"Enter the Windows COM device name or choose a detected device. Confirm it belongs to your GPS/TNC; serial speed must match."
+  label.contains("Serial device",true) || label.contains("serial port",true)->"Enter the Linux device path, such as /dev/ttyACM0 or /dev/serial/by-id/..., or choose a detected device. Confirm it belongs to your GPS/TNC, that you can access it, and that the serial speed matches."
   label.contains("file",true) || label.contains("path",true) && !label.contains("RF",true) && !label.contains("Remaining",true)->"$label. Use a readable file path. Relative file paths are resolved from the folder containing this installation."
   label.contains("RF path",true) || label.contains("Remaining path",true)->"APRS radio path: comma-separated digipeater callsigns/aliases, such as WIDE1-1,WIDE2-1. Internet q constructs must not be used as an RF path."
   label.contains("Object name",true)->"Enter an APRS object/item name. Object names are limited to nine characters; choose a name that identifies what you are publishing."

@@ -30,7 +30,7 @@ If no package is downloaded yet, `python3 scripts/install-aprserjx.py` from a so
 - Use **Configure → Station login** for APRS-IS and **Configure → Radio & GPS ports** for serial or TCP TNCs. Dire Wolf can supply a KISS TCP or raw AGWPE port.
 - Use **Map → Download maps** to frame an area or select a radius preset. Downloads work outward from the center at each zoom.
 - Use the **Messages** ribbon for station messages and ANSRVR chat. Use **Screen** for map labels and **View** to follow a station.
-- The Linux release uses the same desktop workflows as APRSERJ64. Some screenshots and device instructions in the manual refer to Windows. Bluetooth LE KISS uses BlueZ: enable your Bluetooth adapter in system settings, pair devices requiring authentication there, then scan in the BLE port setup. Physical radio and GPS compatibility depends on device access and drivers; each hardware profile remains unverified until tested on that device.
+- The Linux release uses the same desktop workflows as APRSERJ64. Some screenshots and device instructions in the manual refer to Windows. Bluetooth LE KISS uses BlueZ: enable your Bluetooth adapter in system settings, pair devices requiring authentication there, then scan in the BLE port setup. Physical radio and GPS compatibility depends on device access and drivers; each hardware profile remains unverified until tested on that device. If an in-app update reports missing Bluetooth dependencies, install the current DEB/RPM with your package manager once; the rootless updater preserves your profile but does not install system dependencies.
 
 ## Build from source
 
