@@ -32,6 +32,7 @@ object FeaturePreferences {
   BeaconField("display.follow","Follow selected station","false",SettingKind.BOOLEAN),
   BeaconField("history.enabled","Record position history","true",SettingKind.BOOLEAN),
   BeaconField("history.maximum_points","Total stored track points","100000",SettingKind.INTEGER),
+  BeaconField("display.cleared_before_millis","Hide received positions at or before this time (Unix milliseconds)","0",SettingKind.INTEGER),
   BeaconField("history.track_points","Points per displayed/exported track","1000",SettingKind.INTEGER),
   BeaconField("offline.enabled","Use downloaded base map only","false",SettingKind.BOOLEAN),
   BeaconField("offline.maximum_tiles","Maximum tiles per download","1000",SettingKind.INTEGER),
