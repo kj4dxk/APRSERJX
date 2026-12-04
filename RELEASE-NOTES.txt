@@ -1,15 +1,12 @@
-Linux tester repairs
+Linux parity and regression testing — 2026.12.04.1155
 
-- Preserve Basic/Full map clipping, Full map panning and mouse-wheel zoom.
-- Import APRS .pos overlays through the Import GPX tool, preserving names, icons, overlay characters and descriptions. Overlays are local and never transmitted.
-- Clear received stations and objects from the view while retaining history; newly received positions reappear. The clear cutoff survives restarts.
-- Import supported APRSIS32 RFPort connections into the editable port draft. Review the draft and Apply; unsupported formats and digipeater transforms are reported for manual setup.
-- Add a native x86-64 RPM with declared graphics dependencies and an RPM-compatible in-app updater. Package checks cover OpenSUSE Leap 16.0, Debian 12 and Ubuntu 24.04/26.04.
-- Add scripts/install-aprserjx.py to download the correct release package, verify its digest, and install its exact filename, avoiding missing-file wildcard errors.
-- Update the shared core for reply-ACK compatibility and Unicode messaging.
+- Basic map mouse-wheel zoom and Full map station hit testing/context menus now match APRSERJ64; keep the software-safe renderer and header clipping.
+- Capture opening, startup-command outcomes and retry errors even when a radio port receives no packets. Packet Monitor exposes connection log streams without treating logs as invalid APRS packets.
+- Rate-limit repeated map tile errors and stop idle map diagnostic spam.
+- Match Windows UTF-8 packet budgets in radio, monitor, services and SMS messaging; retain Greek message/reply-ACK behavior.
+- Replace the unavailable Windows BLE executable with a native BlueZ bridge and declare its Python/BlueZ dependencies. Enable an adapter in system settings before scanning; authenticated devices may require pairing there. Physical BLE TNC validation is still required.
+- Preserve POS overlays, clear-view persistence, XML draft imports, GPS serial device paths, DEB/RPM support and existing user profiles.
+- The updater reads its configured release API address from service settings; downloads still require the expected GitHub release asset origin and checksum.
 
-Use Help → Update from GitHub, allow the verified download and restart, then confirm 2026.12.04.0920 under Help. Your existing profile is retained. Physical radio and GPS hardware compatibility still needs testing on the original devices.
-
-Malformed POS entries are now skipped and reported while valid entries remain visible. Missing coordinate digits are not guessed.
-
-Debian packages also declare the Vulkan loader, Mesa Vulkan drivers and EGL dependencies needed by native libraries embedded inside application jars.
+Update with Help → Update from GitHub and confirm version 2026.12.04.1155 after restart.
+Hardware-free tests use local fixtures and do not establish physical radio/GPS compatibility.
