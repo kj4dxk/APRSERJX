@@ -32,7 +32,7 @@ jobs:
           apt-get install -y ./build/compose/binaries/main/deb/*.deb
           dpkg-query -W aprserjx
 
-          ldd /opt/aprserjx/bin/aprserjx
+          ldd /opt/aprserjx/libexec/aprserjx
           xvfb-run -a python3 scripts/test-installed-map.py
       - name: Report test failures
         if: failure()
@@ -103,7 +103,7 @@ jobs:
           mkdir -p /usr/share/desktop-directories /usr/share/applications
           zypper --non-interactive --no-gpg-checks install ./rpm/*.rpm cpio
           rpm -q aprserjx
-          ldd /opt/aprserjx/bin/aprserjx
+          ldd /opt/aprserjx/libexec/aprserjx
           test -x /opt/aprserjx/bin/aprserjx
           export LD_LIBRARY_PATH=/opt/aprserjx/lib/runtime/lib:/opt/aprserjx/lib/runtime/lib/server
           ldd /opt/aprserjx/lib/runtime/lib/libawt_xawt.so | tee /tmp/native-libraries
