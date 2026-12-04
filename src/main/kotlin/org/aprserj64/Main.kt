@@ -95,7 +95,7 @@ fun main(args: Array<String>) {
             state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
             MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window) { App(model, args) { qaMetrics?.cancel(); model.close(); exitApplication() } } }
+                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window, model.settings.getProperty("map.snapshot_renderer", "true").toBoolean()) { App(model, args) { qaMetrics?.cancel(); model.close(); exitApplication() } } }
                 }
             }
         }

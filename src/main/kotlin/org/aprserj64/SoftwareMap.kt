@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.awt.ComposeWindow
 
 import androidx.compose.ui.graphics.ImageBitmap
@@ -25,10 +26,12 @@ import kotlin.math.*
 
 internal val SoftwareMap = compositionLocalOf { false }
 
-@Composable internal fun LinuxMapHost(window: ComposeWindow, content: @Composable () -> Unit) {
-    val software by produceState(false, window) {
+@Composable internal fun LinuxMapHost(window: ComposeWindow, snapshots: Boolean = true, content: @Composable () -> Unit) {
+    val software by produceState(snapshots, window, snapshots) {
         while (true) {
-            value = System.getenv("APRSERJX_SOFTWARE_MAP") == "1" || window.renderApi.name.contains("SOFTWARE")
+            // Snapshots avoid Vulkan/OpenGL external-memory interop, which is
+            // unavailable with common Mesa/VM graphics drivers.
+            value = snapshots || System.getenv("APRSERJX_SOFTWARE_MAP") == "1" || window.renderApi.name.contains("SOFTWARE")
             delay(1000)
         }
     }
@@ -62,7 +65,7 @@ internal fun offsetPosition(center: Position, zoom: Double, dx: Double, dy: Doub
     val density = LocalDensity.current
     val camera = state.cameraPosition
     val tap by rememberUpdatedState(tapped)
-    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(state) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().pointerInput(state) {
         detectDragGestures { change, delta ->
             change.consume()
             val c = state.cameraPosition

@@ -1,0 +1,9 @@
+Linux map display repairs
+
+Basic map tiles and station labels are clipped to the map viewport, keeping menus and side panels visible during pan and zoom.
+
+Full map now uses image-based presentation by default. It avoids the Vulkan/OpenGL external-memory extension missing from some Linux and virtual-machine graphics drivers. Dragging and mouse-wheel zoom remain available. Advanced installations can opt into native presentation with map.snapshot_renderer = false in settings.toml (restart required).
+
+Use the application's update command to download and verify the latest Debian package and restart into the updated version while retaining portable settings. Check the displayed version after restarting. A direct .deb download remains available below.
+
+GPS hardware behavior is unchanged in this release; please retest GPSd and native serial GPS and report the device path, baud rate, status, and any corrupt input seen outside the application.
