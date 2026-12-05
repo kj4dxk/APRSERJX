@@ -174,6 +174,28 @@ fun main(args: Array<String>) {
     var packetMonitor by remember {mutableStateOf(false)}
     val packetStreams=remember {mutableStateListOf<PacketStream>()}
     var portWorkspace by remember {mutableStateOf(false)}
+    fun checkUpdates() {
+        if(updateBusy)return
+        updateBusy=true;updateStatus="Checking GitHub for a newer release�"
+        scope.launch {
+            try {
+                val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    LinuxUpdates.installLatest(model.directory,args,model.settings.getProperty("services.release_api_url"),restart=false)
+                }
+                updateReady=updated
+                updateStatus=if(updated) "Update downloaded and verified. Restart now or use it next time the app starts." else "You have the latest version."
+            } catch(e:Exception){updateStatus=e.message ?: "Update failed."}
+            finally {updateBusy=false}
+        }
+    }
+    fun restartUpdate() {
+        try {check(LinuxUpdates.launchInstalled(model.directory,args,waitForExit=true));updateReady=false;closeForUpdate()}
+        catch(e:Exception){updateReady=false;updateStatus=e.message ?: "Unable to restart the update."}
+    }
+    val updateContent:@Composable ()->Unit = {
+        UpdateRibbon(updateStatus,updateBusy,ready=updateReady,onRestart=::restartUpdate,
+            onDismiss={updateReady=false;updateStatus=""})
+    }
     fun navigate(destination:String) {
         appMenu=false
         when {
@@ -182,6 +204,7 @@ fun main(args: Array<String>) {
             destination=="action:connection"->settings=true
             destination=="action:ports"->portWorkspace=true
             destination=="action:packets"->packetMonitor=true
+            destination=="action:update"->checkUpdates()
             destination=="action:about"->about=true
             destination=="action:alltools"->openTool("Station")
             destination=="action:practice"->model.localDemo()
@@ -329,26 +352,14 @@ fun main(args: Array<String>) {
                         CommandGroup("APRSERJX"){Command("Version "+AppVersion.value){about=true};Command("License"){about=true}}
                         CommandGroup("Updates"){
                             Command("GitHub"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}
-                            Command("Update from GitHub") {
-                                about=true
-                                if (!updateBusy) scope.launch {
-                                    updateBusy=true
-                                    updateStatus="Checking GitHub for a newer release…"
-                                    try {
-                                        val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            LinuxUpdates.installLatest(model.directory, args, model.settings.getProperty("services.release_api_url"),restart=false)
-                                        }
-                                        if (updated) {updateReady=true;updateStatus="Update downloaded and verified. Choose Restart now to install it."} else updateStatus="You have the latest version."
-                                    } catch (error: Exception) { updateStatus=error.message ?: "Update failed." }
-                                    finally { updateBusy=false }
-                                }
-                            }
+                            Command("Check for updates",!updateBusy){checkUpdates()}
                         }
                         CommandGroup("Documentation"){Command("User manual",icon=AppIcons.Menu){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.manual_url")))}}
                     }
                 }
             }
         }
+        updateContent()
         if(error.isNotBlank()) HelpText(error,Modifier.fillMaxWidth().background(MaterialTheme.colors.error.copy(alpha=0.18f)).padding(10.dp))
         if(setupIssue!=null) Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
             HelpText(setupIssue!!,Modifier.weight(1f),fontSize=12.sp)
@@ -423,22 +434,16 @@ fun main(args: Array<String>) {
     if(offlineChooser) OfflineAreaChooser(model,remember {mainMapCamera.value},openSettings={offlineChooser=false;openTool("Offline")},openLimits={navigate("settings:Offline")}) {offlineChooser=false}
     if(tools) OperatingToolsWindow(model,selected,toolPage,toolRequest,onNavigate=::navigate,chooseMapArea={offlineChooser=true}) {tools=false}
     if(settings) ConnectionDialog(model) {settings=false}
-    if(preferences) PreferencesDialog(model,preferencesPage,preferencesRequest,onNavigate=::navigate) {preferences=false}
+    if(preferences) PreferencesDialog(model,preferencesPage,preferencesRequest,onNavigate=::navigate,updateContent=updateContent,onCheckUpdates=::checkUpdates,isUpdating=updateBusy) {preferences=false}
     if(packetMonitor) PacketMonitorWindow(model,openStream={if(it !in packetStreams) packetStreams.add(it)}) {packetMonitor=false}
     packetStreams.toList().forEachIndexed {index,stream->key(stream) {
         PacketMonitorWindow(model,stream,offset=(index%8+1)*24) {packetStreams.remove(stream)}
     }}
     if(portWorkspace) PortWorkspaceWindow(model) {portWorkspace=false}
-    if(updateReady) AlertDialog(onDismissRequest={updateReady=false},title={HelpText("Update ready")},
-        text={HelpText("The update is downloaded and verified. Restart APRSERJX now? Your saved settings and data will be kept.")},
-        confirmButton={HelpTextButton("Restart APRSERJX with the downloaded update",onClick={
-            try {check(LinuxUpdates.launchInstalled(model.directory,args,waitForExit=true));updateReady=false;closeForUpdate()}
-            catch(e:Exception){updateReady=false;updateStatus=e.message ?: "Unable to restart the update."}
-        }){HelpText("Restart now")}},
-        dismissButton={HelpTextButton("Use the update next time APRSERJX starts",onClick={updateReady=false}){HelpText("Later")}})
     if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJX ${AppVersion.value}")},text={
         Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState())) {
-         if (updateStatus.isNotBlank()) HelpText(updateStatus)
+         updateContent()
+         HelpButton("Check GitHub for an application update",enabled=!updateBusy,onClick=::checkUpdates){HelpText("Check for updates")}
          HelpText("Version "+AppVersion.value+"\nPortable folder: "+model.directory+"\nSettings: "+model.directory.resolve("settings.toml"))
          HelpText("Copyright 2026 APRSERJ64 contributors.\nAGPL-3.0. No warranty.\n\nInspired by Lynn Deffenbaugh KJ4ERJ's APRSISCE/32. APRS by Bob Bruninga WB4APR. Map data © OpenStreetMap contributors.\n\nContains GPLv3 shared components. Third-party license notices are included in the app folder.")
          listOf("APRSERJX manual" to "manual_url", "APRSIS32 manual" to "legacy_manual_url", "Original APRSISCE/32 wiki" to "legacy_wiki_url", "Attributions and licenses" to "credits_url", "APRS Foundation" to "foundation_url", "APRS Foundation GitHub" to "foundation_github_url", "Foundation APRSISCE/32 source" to "foundation_legacy_url", "APRSIS32 GitHub" to "legacy_source_url", "Passcode instructions" to "passcode_help_url").forEach {(label,key)->
