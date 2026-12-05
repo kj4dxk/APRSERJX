@@ -683,11 +683,10 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                     val point=event.changes.first().position
                     val anchor=DpOffset(point.x.toDp(),point.y.toDp())
                     scope.launch {
-                        val call=if(software || simpleMap) {
-                            val camera=state.cameraPosition
-                            val location=offsetPosition(camera.center,camera.zoom,(point.x-dimensions.width/2.0)/density,(point.y-dimensions.height/2.0)/density)
-                            stationAt(location)?.callsign
-                        } else state.queryRenderedFeatures(anchor,layerIds=setOf("aprs-stations")).firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content
+                        val camera=state.cameraPosition
+                        val location=offsetPosition(camera.center,camera.zoom,(point.x-dimensions.width/2.0)/density,(point.y-dimensions.height/2.0)/density)
+                        val call=stationAt(location)?.callsign ?: if(!software && !simpleMap)
+                            state.queryRenderedFeatures(anchor,layerIds=setOf("aprs-stations")).firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content else null
                         call?.let {menuTarget=it to anchor}
                     }
                 }
@@ -1036,5 +1035,5 @@ private val stationSort=listOf("callsign" to "Callsign","recent" to "Most recent
 }
 
 @Composable private fun Command(label:String,enabled:Boolean=true,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,action:()->Unit) {
-    HelpTextButton(label,onClick=action,enabled=enabled){Column(horizontalAlignment=Alignment.CenterHorizontally){if(icon!=null) Icon(icon,null,Modifier.size(16.dp));HelpText(label)}}
+    HelpTextButton(label,onClick=action,enabled=enabled){Row(verticalAlignment=Alignment.CenterVertically){if(icon!=null) {Icon(icon,null,Modifier.size(16.dp));Spacer(Modifier.width(6.dp))};HelpText(label)}}
 }
