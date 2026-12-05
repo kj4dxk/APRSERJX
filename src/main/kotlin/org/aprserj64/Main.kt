@@ -73,30 +73,44 @@ fun main(args: Array<String>) {
     if (parent != null && parent.pid().toString() == System.getenv("APRSERJX_WAIT_PID")) parent.onExit().join()
     val home = PortableHome.resolve()
     if (LinuxUpdates.launchInstalled(home, args)) return
-    PortableHome.prepare(home)
-    SerialDevices.prepare(home)
     if("--probe" in args) System.setProperty("aprserj64.probe","true")
     val demoMode = "--demo" in args || System.getProperty("aprserj64.demo") == "true"
-    val model = try {AppModel(home, demoMode)} catch(_: Exception) {
-        javax.swing.JOptionPane.showMessageDialog(null,"Unable to load settings.toml in $home. Check the settings syntax and values. Your file has not been reset.","APRSERJX",javax.swing.JOptionPane.ERROR_MESSAGE)
-        return
+    fun loadModel():Result<AppModel> {
+        var candidate:AppModel?=null
+        return try {
+            PortableHome.prepare(home)
+            SerialDevices.prepare(home)
+            val model=AppModel(home,demoMode);candidate=model
+            configureMapDiagnostics(model.settings.getProperty("map.log_repeat_seconds","60").toLong(),System.getProperty("aprserj64.probe")=="true")
+            DefaultMapRuntime.configure {
+                cacheFile = kotlinx.io.files.Path(home.resolve("cache/tiles.db").toString())
+                maximumCacheSizeBytes = model.settings.getProperty("map.cache_megabytes").toLong() * 1024 * 1024
+            }
+            println("APRSERJX ${AppVersion.value} | Java ${System.getProperty("java.version")} | Linux / Vulkan | home=$home")
+            if(demoMode) model.localDemo() else model.connectSaved()
+            Result.success(model)
+        } catch(error:Exception) {
+            runCatching {candidate?.close()}
+            Result.failure(error)
+        }
     }
-    configureMapDiagnostics(model.settings.getProperty("map.log_repeat_seconds","60").toLong(),System.getProperty("aprserj64.probe")=="true")
-    DefaultMapRuntime.configure {
-        cacheFile = kotlinx.io.files.Path(home.resolve("cache/tiles.db").toString())
-        maximumCacheSizeBytes = model.settings.getProperty("map.cache_megabytes").toLong() * 1024 * 1024
-    }
-    println("APRSERJX ${AppVersion.value} | Java ${System.getProperty("java.version")} | Linux / Vulkan | home=$home")
-    if(demoMode) model.localDemo()
-    else model.connectSaved()
-    val qaMetrics=startQaMetrics(model)
     application {
+        var startup by remember {mutableStateOf(loadModel())}
+        // Window content can recompose after Retry updates the state but before its
+        // parent does. Keep the model and error from the same immutable result.
+        val outcome=startup
+        val model=outcome.getOrNull()
+        val qaMetrics=remember(model) {model?.let {startQaMetrics(it)}}
         val bounds=remember {windowBounds(1480,900)}
-        Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model.close(); exitApplication() }, title="APRSERJX",
+        Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model?.close(); exitApplication() }, title="APRSERJX",
             state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
-            MaterialTheme(colors=applicationColors(model)) {
+            if(model==null) {
+                MaterialTheme {Surface(Modifier.fillMaxSize()) {
+                    StartupRecovery(home,requireNotNull(outcome.exceptionOrNull()),onRetry={if(startup.isFailure)startup=loadModel()},onClose={exitApplication()})
+                }}
+            } else MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window, model.settings.getProperty("map.snapshot_renderer", "true").toBoolean()) { App(model, args) { qaMetrics?.cancel(); model.close(); exitApplication() } } }
+                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args) { qaMetrics?.cancel();model.close();exitApplication() } } }
                 }
             }
         }
@@ -176,7 +190,7 @@ fun main(args: Array<String>) {
     var portWorkspace by remember {mutableStateOf(false)}
     fun checkUpdates() {
         if(updateBusy)return
-        updateBusy=true;updateStatus="Checking GitHub for a newer release…"
+        updateBusy=true;updateStatus="Checking GitHub for a newer releaseâ€¦"
         scope.launch {
             try {
                 val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
