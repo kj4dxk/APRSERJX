@@ -10,26 +10,6 @@ import kotlinx.serialization.json.*
 import org.aprsfoundation.core.AprsEndpoint
 import org.tomlj.Toml
 
-/** Everything belongs to the EXE's folder, even when a shortcut has another working directory. */
-object PortableHome {
-    fun resolve(): Path {
-        val override = System.getenv("APRSERJX_HOME") ?: System.getProperty("aprserj64.home")
-        if (override != null) return Path.of(override).toAbsolutePath().normalize()
-        val data = Path.of(System.getenv("XDG_DATA_HOME") ?: Path.of(System.getProperty("user.home"), ".local", "share").toString(), "aprserjx")
-        val binary = System.getProperty("jpackage.app-path")?.let(Path::of) ?: return data
-        if (!binary.startsWith("/opt") && !binary.startsWith("/usr") && Files.isWritable(binary.parent)) return binary.parent
-        Files.createDirectories(data)
-        val launcher = data.resolve("aprserjx")
-        if (!Files.exists(launcher, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            try { Files.createSymbolicLink(launcher, binary) } catch (_: java.nio.file.FileAlreadyExistsException) {}
-        }
-        return data
-    }
-    fun prepare(root: Path) {
-        listOf("data", "cache", "cache/tmp", "logs").forEach { Files.createDirectories(root.resolve(it)) }
-    }
-}
-
 class SettingsStore(private val root: Path) {
     private val path = root.resolve("settings.toml")
     private val document = if(Files.exists(path)) Toml.parse(path).also {
@@ -121,7 +101,7 @@ class SettingsStore(private val root: Path) {
         // JSON's basic string escapes used here are also valid TOML basic-string escapes.
         fun quoted(value: String) = JsonPrimitive(value).toString()
         val contents = """
-            # APRSERJX portable settings
+            # APRSERJ desktop portable settings
             [aprs]
             callsign = ${quoted(values.getProperty("callsign"))}
             passcode = ${quoted(values.getProperty("passcode"))}
@@ -148,7 +128,7 @@ class SettingsStore(private val root: Path) {
             }
         val temp = Files.createTempFile(root, ".settings-", ".tmp")
         try {
-            Files.writeString(temp, completeContents)
+            Files.writeString(temp, SettingsInterchange.preserve(document, completeContents))
             try { Files.move(temp, path, ATOMIC_MOVE, REPLACE_EXISTING) }
             catch (_: AtomicMoveNotSupportedException) { Files.move(temp, path, REPLACE_EXISTING) }
         } finally { Files.deleteIfExists(temp) }

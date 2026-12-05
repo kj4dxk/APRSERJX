@@ -1,5 +1,6 @@
-2026.12.05.0652
+2026.12.05.0742
 
+- Windows and Linux desktop settings now share one TOML schema and serializer. Preserve unrecognized fields and named-entry extensions, retain station-clear time, and select the correct official updater/help links after copying settings between platforms. Custom services and literal device/file paths remain intact. See docs/settings-interchange.md.
 - Startup settings errors stay in the main window with Retry and the settings-folder location. Invalid TOML and UTF-8 files are preserved, and corrected settings load into the same window. Saved data is retained; no settings contents or credentials are shown.
 - Find Updates in Settings search, About and the Help ribbon. Progress, errors and install/restart choices stay in the app information ribbon; no updater pop-up dialogs.
 - Linux updater: keep the application open after downloading; offer explicit Restart now or Later choices.
