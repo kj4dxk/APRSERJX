@@ -163,6 +163,7 @@ fun main(args: Array<String>) {
 
     var settings by remember { mutableStateOf(false) }
     LaunchedEffect(setupIssue) {if(setupIssue!=null) settings=true}
+    var updateReady by remember { mutableStateOf(false) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateStatus by remember { mutableStateOf("") }
     var about by remember { mutableStateOf(false) }
@@ -335,9 +336,9 @@ fun main(args: Array<String>) {
                                     updateStatus="Checking GitHub for a newer release…"
                                     try {
                                         val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            LinuxUpdates.installLatest(model.directory, args, model.settings.getProperty("services.release_api_url"))
+                                            LinuxUpdates.installLatest(model.directory, args, model.settings.getProperty("services.release_api_url"),restart=false)
                                         }
-                                        if (updated) closeForUpdate() else updateStatus="You have the latest version."
+                                        if (updated) {updateReady=true;updateStatus="Update downloaded and verified. Choose Restart now to install it."} else updateStatus="You have the latest version."
                                     } catch (error: Exception) { updateStatus=error.message ?: "Update failed." }
                                     finally { updateBusy=false }
                                 }
@@ -428,6 +429,13 @@ fun main(args: Array<String>) {
         PacketMonitorWindow(model,stream,offset=(index%8+1)*24) {packetStreams.remove(stream)}
     }}
     if(portWorkspace) PortWorkspaceWindow(model) {portWorkspace=false}
+    if(updateReady) AlertDialog(onDismissRequest={updateReady=false},title={HelpText("Update ready")},
+        text={HelpText("The update is downloaded and verified. Restart APRSERJX now? Your saved settings and data will be kept.")},
+        confirmButton={HelpTextButton("Restart APRSERJX with the downloaded update",onClick={
+            try {check(LinuxUpdates.launchInstalled(model.directory,args,waitForExit=true));updateReady=false;closeForUpdate()}
+            catch(e:Exception){updateReady=false;updateStatus=e.message ?: "Unable to restart the update."}
+        }){HelpText("Restart now")}},
+        dismissButton={HelpTextButton("Use the update next time APRSERJX starts",onClick={updateReady=false}){HelpText("Later")}})
     if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJX ${AppVersion.value}")},text={
         Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState())) {
          if (updateStatus.isNotBlank()) HelpText(updateStatus)
@@ -870,6 +878,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     var pass by remember {mutableStateOf(model.settings.getProperty("passcode",""))}
     var manual by remember {mutableStateOf(ConnectionSetup.problem(call,pass)==null)}
     var importedPosition by remember {mutableStateOf(false)}
+    var importedAltitude by remember {mutableStateOf<Double?>(null)}
     var imported by remember {mutableStateOf(false)}
     var importMessage by remember {mutableStateOf("")}
     var ssidMenu by remember {mutableStateOf(false)}
@@ -909,6 +918,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                     try {
                         val profile=readLegacyLogin(picker.selectedFile.toPath())
                         call=profile.call;pass=profile.pass;receiveOnly=profile.receiveOnly
+                        importedAltitude=profile.altitudeMeters
                         profile.endpoint?.let {host=it;preset=presets.indexOfFirst {server->server.endpoint==it}}
                         importedPosition=profile.latitude!=null && profile.longitude!=null
                         if(profile.latitude!=null && profile.longitude!=null){lat=profile.latitude.toString();lon=profile.longitude.toString()}
@@ -998,7 +1008,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 if(validation.isBlank() && runCatching {AprsEndpoint.parse(host)}.isFailure) validation="Enter a valid APRS-IS server hostname and port, or choose a server from the list."
                 if(validation.isBlank() && runCatching {MapLocation(lat.toDouble(),lon.toDouble())}.isFailure) validation="Enter a valid receive-area center and check its decoded coordinates."
                 if(validation.isBlank()) {
-                    if(model.connect(call,credential,host,lat.toDoubleOrNull()?:Double.NaN,lon.toDoubleOrNull()?:Double.NaN,true,importFixedPosition=importedPosition)) dismiss()
+                    if(model.connect(call,credential,host,lat.toDoubleOrNull()?:Double.NaN,lon.toDoubleOrNull()?:Double.NaN,true,importFixedPosition=importedPosition,importAltitudeMeters=importedAltitude)) dismiss()
                     else validation=model.error.value
                 }
             }){HelpText("Save & connect")}}
@@ -1019,12 +1029,12 @@ private val stationSort=listOf("callsign" to "Callsign","recent" to "Most recent
 
 @Composable private fun CommandGroup(label:String,commands:@Composable RowScope.()->Unit) {
     Column(Modifier.padding(horizontal=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Row(Modifier.height(52.dp),verticalAlignment=Alignment.CenterVertically,content=commands)
+        Row(Modifier.height(34.dp),verticalAlignment=Alignment.CenterVertically,content=commands)
         Text(label,color=Muted,fontSize=11.sp)
     }
-    Divider(Modifier.height(66.dp).width(1.dp))
+    Divider(Modifier.height(48.dp).width(1.dp))
 }
 
 @Composable private fun Command(label:String,enabled:Boolean=true,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,action:()->Unit) {
-    HelpTextButton(label,onClick=action,enabled=enabled){Column(horizontalAlignment=Alignment.CenterHorizontally){if(icon!=null) Icon(icon,null,Modifier.size(19.dp));HelpText(label)}}
+    HelpTextButton(label,onClick=action,enabled=enabled){Column(horizontalAlignment=Alignment.CenterHorizontally){if(icon!=null) Icon(icon,null,Modifier.size(16.dp));HelpText(label)}}
 }

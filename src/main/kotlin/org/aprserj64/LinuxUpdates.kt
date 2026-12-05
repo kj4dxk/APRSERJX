@@ -40,7 +40,7 @@ internal object LinuxUpdates {
         return true
     }
 
-    fun installLatest(home: Path, args: Array<String>, apiUrl: String): Boolean {
+    fun installLatest(home: Path, args: Array<String>, apiUrl: String, restart: Boolean = true): Boolean {
         val api = URI(apiUrl)
         val request = HttpRequest.newBuilder(api).timeout(Duration.ofSeconds(30)).GET().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
@@ -71,7 +71,7 @@ internal object LinuxUpdates {
             val marker = Files.writeString(staging.resolve("active"), version)
             Files.move(marker, updates.resolve("active"), ATOMIC_MOVE, REPLACE_EXISTING)
             try {
-                check(launchInstalled(home,args,waitForExit=true)) { "Unable to start updated application." }
+                if(restart) check(launchInstalled(home,args,waitForExit=true)) { "Unable to start updated application." }
             } catch (failure: Exception) {
                 if (previous == null) Files.deleteIfExists(active)
                 else Files.move(Files.writeString(marker, previous), active, ATOMIC_MOVE, REPLACE_EXISTING)

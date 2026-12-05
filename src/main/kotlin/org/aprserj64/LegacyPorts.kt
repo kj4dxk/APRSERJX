@@ -5,7 +5,7 @@ import java.util.Properties
 import org.w3c.dom.Element
 import org.aprsfoundation.core.AprsEndpoint
 
-internal data class LegacyPorts(val ports:List<Properties>,val skipped:List<String>)
+internal data class LegacyPorts(val ports:List<Properties>,val skipped:List<String>,val objects:List<Properties> = emptyList(),val altitudeMeters:Double? = null)
 
 internal fun readLegacyPorts(path:Path):LegacyPorts {
     val root=readLegacyRoot(path)
@@ -22,10 +22,12 @@ internal fun readLegacyPorts(path:Path):LegacyPorts {
                 return (0 until values.length).map {values.item(it)}.filter {it.parentNode==element}.map {it.textContent.trim()}
             }
             fun field(tag:String)=fields(tag).firstOrNull()
-            val protocol=field("Protocol").orEmpty()
+            val legacyProtocol=field("Protocol").orEmpty()
+            val protocol=if(legacyProtocol=="CWOP") "APRS-IS feed" else legacyProtocol
             require(protocol in PortPreferences.protocols){"unsupported protocol"}
             val p=PortPreferences.defaults(protocol)
             p.setProperty("name",name)
+            if(protocol=="APRS-IS feed")p.setProperty("service_call",root.getElementsByTagName("CallSign").item(0)?.textContent?.trim().orEmpty())
             val device=field("Device").orEmpty()
             if(device.startsWith('@')) {
                 val endpoint=device.removePrefix("@")
@@ -77,5 +79,39 @@ internal fun readLegacyPorts(path:Path):LegacyPorts {
             imported.add(p)
         } catch(_:Exception) {skipped.add(name)}
     }
-    return LegacyPorts(imported,skipped)
+    val objects=readLegacyObjects(root,skipped)
+    val altitude=root.getElementsByTagName("Altitude").let {nodes->(0 until nodes.length).map {nodes.item(it)}.firstOrNull {it.parentNode==root}?.textContent?.trim()?.toDoubleOrNull()?.takeIf {it.isFinite()}}
+    return LegacyPorts(imported,skipped,objects,altitude)
+}
+
+private fun readLegacyObjects(root:Element,skipped:MutableList<String>):List<Properties> {
+ val nodes=root.getElementsByTagName("Object");require(nodes.length<=1000){"At most 1000 objects can be imported"}
+ return (0 until nodes.length).mapNotNull {index->
+  val e=nodes.item(index) as Element
+  if(e.parentNode!=root)return@mapNotNull null
+  val name=e.getAttribute("Name")
+  try {
+   fun field(key:String):String?=e.getElementsByTagName(key).let {n->(0 until n.length).map {n.item(it)}.firstOrNull {it.parentNode==e}?.textContent?.trim()?.takeIf {it.isNotEmpty()}}
+   val p=Properties();BeaconPreferences.entityFields.forEach {p.setProperty(it.key,it.default)}
+   require(name.length in 3..9 && name==name.trim() && name.all {it.code in 32..126 && it !in "!_"})
+   require(listOf("Weather","JT65","JS8Call","FT8").none {field(it)=="1"}) {"Specialized object requires manual migration"}
+   p.setProperty("name",name)
+   val lat=requireNotNull(field("Latitude")?.toDoubleOrNull());val lon=requireNotNull(field("Longitude")?.toDoubleOrNull())
+   org.aprsfoundation.core.AprsFix(lat,lon,0)
+   p.setProperty("latitude",lat.toString());p.setProperty("longitude",lon.toString())
+   for((xml,key) in mapOf("Comment" to "comment","Table" to "symbol_table","Symbol" to "symbol","RFPath" to "rf_path"))field(xml)?.let {p.setProperty(key,it)}
+   for((xml,key) in mapOf("Enabled" to "enabled","ISEnabled" to "internet","RFEnabled" to "radio","HHMMSS" to "time_only"))
+    p.setProperty(key,(field(xml)=="1").toString())
+   p.setProperty("alive",(field("Kill")!="1").toString())
+   p.setProperty("kind",if(field("Item")=="1")"item" else "object")
+   val interval=field("Interval")?.toLongOrNull() ?: 10L
+   require(interval in 0..1440)
+   p.setProperty("interval_seconds",(interval*60).coerceAtLeast(30).toString())
+   if(interval==0L)p.setProperty("enabled","false")
+   require(p.getProperty("symbol_table").single() in "/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" && p.getProperty("symbol").single().code in 33..126)
+   require(p.getProperty("comment").length<=120 && p.getProperty("comment").all {it.code in 32..126})
+   val path=p.getProperty("rf_path").split(',').filter {it.isNotBlank()};require(path.size<=8 && path.all {org.aprsfoundation.core.RadioPacket.address(it)})
+   p
+  } catch(_:Exception){skipped.add("Object: "+name);null}
+ }
 }

@@ -1,14 +1,8 @@
-Linux parity, updater restart and regression testing — 2026.12.04.1250
+2026.12.04.2355
 
-- Fix updater restarts by clearing jpackage's inherited private launcher marker. The packaged entry point also clears it, allowing older installed versions to update directly.
-- Callsign labels now accept left and right clicks in both Basic and software Full maps, including labels displaced from overlapping station icons.
-- Basic map mouse-wheel zoom and Full map station hit testing/context menus now match APRSERJ64; keep the software-safe renderer and header clipping.
-- Capture opening, startup-command outcomes and retry errors even when a radio port receives no packets. Packet Monitor exposes connection log streams without treating logs as invalid APRS packets.
-- Rate-limit repeated map tile errors and stop idle map diagnostic spam.
-- Match Windows UTF-8 packet budgets in radio, monitor, services and SMS messaging; retain Greek message/reply-ACK behavior.
-- Replace the unavailable Windows BLE executable with a native BlueZ bridge and declare its Python/BlueZ dependencies. Enable an adapter in system settings before scanning; authenticated devices may require pairing there. Physical BLE TNC validation is still required.
-- Preserve POS overlays, clear-view persistence, XML draft imports, GPS serial device paths, DEB/RPM support and existing user profiles.
-- The updater reads its configured release API address from service settings; downloads still require the expected GitHub release asset origin and checksum.
-
-Update with Help → Update from GitHub and confirm version 2026.12.04.1250 after restart.
-Hardware-free tests use local fixtures and do not establish physical radio/GPS compatibility.
+- Windows updater: support renamed portable EXEs and folders with spaces, identify the launcher reliably, show streamed download progress, and cancel cleanly if the application is closed during download.
+- Linux updater: keep the application open after downloading; offer explicit Restart now or Later choices.
+- Decode raw APRS NMEA GPS position reports, retaining separate callsign SSIDs. Invalid GPS fixes and corrupt checksums remain rejected.
+- Add a receive-only APRS-IS feed port for regional feeds; import legacy CWOP receive ports with this meaning while preserving CWOP weather uploading separately.
+- Import fixed altitude and supported object beacons from APRSIS32 XML into the editable draft, preserving routing and enable choices. Existing objects are retained; unsupported entries are reported.
+- Reduce expanded ribbon height. Make ambiguity text in map labels optional; station details retain the accuracy information.
