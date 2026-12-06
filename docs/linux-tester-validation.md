@@ -8,6 +8,12 @@ Final automated result: **147 desktop tests passed, 4 optional tests skipped;
 also replayed the private APRS-IS capture; packet logs and local profiles are
 excluded from the repository.
 
+The DEB (`26.12.9493`) was installed over the previous package. The installed
+application opened its inline XML browser with hidden directories visible and
+no additional file-selection window. A recursive comparison confirmed that
+every pre-existing user setting was retained, apart from the independently
+saved last-map viewport. The canonical user profile was restarted afterward.
+
 ## Repaired behavior
 
 | Report | Change | Evidence |
