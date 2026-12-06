@@ -59,6 +59,33 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     val portStatuses=MutableStateFlow<List<PortStatus>>(emptyList())
     @Volatile private var stress = false
     val settings = store.values
+    @Volatile private var lastMapView: LastMapView? = null
+    private var mapViewShutdownHook: Thread? = null
+    @Synchronized internal fun recordMapView(latitude: Double, longitude: Double, zoom: Double) {
+        if(!latitude.isFinite() || latitude !in -90.0..90.0 || !longitude.isFinite() || !zoom.isFinite()) return
+        val wrapped=if(longitude in -180.0..180.0) longitude else ((longitude+180)%360+360)%360-180
+        lastMapView=LastMapView(latitude,wrapped,zoom.coerceIn(0.0,24.0))
+        if(mapViewShutdownHook==null) {
+            val hook=Thread({saveLastMapView()},"aprserjx-save-map-view")
+            Runtime.getRuntime().addShutdownHook(hook)
+            mapViewShutdownHook=hook
+        }
+    }
+    @Synchronized internal fun saveLastMapView(): Boolean {
+        val view=lastMapView ?: return true
+        if(view==LastMapView.saved(settings)) return true
+        val keys=listOf("map.last_latitude","map.last_longitude","map.last_zoom")
+        val previous=keys.associateWith {settings.getProperty(it)}
+        return try {
+            view.write(settings)
+            store.save()
+            true
+        } catch(_:Exception) {
+            previous.forEach {(key,value)->if(value==null) settings.remove(key) else settings.setProperty(key,value)}
+            error.value="Unable to save the last map view. Check that the settings folder is writable."
+            false
+        }
+    }
     internal val network=NetworkRoutes(settings::getProperty)
     val servers get() = store.servers
     val entities get() = store.entities
@@ -384,6 +411,9 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
         }
     }
     override fun close() {
+        saveLastMapView()
+        mapViewShutdownHook?.let {runCatching {Runtime.getRuntime().removeShutdownHook(it)}}
+        mapViewShutdownHook=null
         peerGroup.value?.close();peerGroup.value=null
         runBlocking {withTimeoutOrNull(3000) {runCatching {broadcaster?.beforeExit()}}}
         disconnect()

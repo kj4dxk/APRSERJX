@@ -102,7 +102,7 @@ fun main(args: Array<String>) {
         val model=outcome.getOrNull()
         val qaMetrics=remember(model) {model?.let {startQaMetrics(it)}}
         val bounds=remember {windowBounds(1480,900)}
-        Window(icon=AppIcon.window,onCloseRequest={ qaMetrics?.cancel(); model?.close(); exitApplication() }, title="APRSERJX",
+        Window(icon=AppIcon.window,onCloseRequest={ if(model==null || model.saveLastMapView()) {qaMetrics?.cancel(); model?.close(); exitApplication()} }, title="APRSERJX",
             state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
             if(model==null) {
                 MaterialTheme {Surface(Modifier.fillMaxSize()) {
@@ -110,7 +110,7 @@ fun main(args: Array<String>) {
                 }}
             } else MaterialTheme(colors=applicationColors(model)) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args) { qaMetrics?.cancel();model.close();exitApplication() } } }
+                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args) { if(model.saveLastMapView()) {qaMetrics?.cancel();model.close();exitApplication()} } } }
                 }
             }
         }
@@ -431,7 +431,7 @@ fun main(args: Array<String>) {
                 }
                 val mapStations = (localStations + filtered + listOfNotNull(stations.firstOrNull { mainFollow && it.callsign==selected })).distinctBy { it.callsign }
                 if(mainFollow && selected!=null && mapStations.none {it.callsign==selected}) HelpText("Waiting for a position from "+selected)
-                key(mapConfigurationKey(model)) {MapPanel(mapStations,selected,model,beaconCenter,Modifier.weight(1f).fillMaxHeight(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it}) { selectStation(it) }}
+                key(mapConfigurationKey(model)) {MapPanel(mapStations,selected,model,beaconCenter,Modifier.weight(1f).fillMaxHeight(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it) }}
             }
             if(showChat) ChatPanel(account,selected,::selectStation,rows,model,Modifier.width((model.settings.getProperty("display.chat_width").toIntOrNull() ?: 350).coerceIn(260,700).dp).fillMaxHeight(),focusChat,::stationMenu,{saveFlag("display.chat_visible",false)})
         }
@@ -562,8 +562,9 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     val scope=rememberCoroutineScope()
     LaunchedEffect(selected,historyRevision) {trail=selected?.let {model.archive.track(it)} ?: emptyList()}
 
-    val initial=remember {Position(viewSettings.getProperty("longitude").toDouble(),viewSettings.getProperty("latitude").toDouble())}
-    val initialCamera=remember {CameraPosition(center=if(forceFollow) stations.firstOrNull {it.callsign==selected}?.let {Position(it.longitude,it.latitude)} ?: initial else initial,zoom=viewSettings.getProperty("map.initial_zoom").toDouble())}
+    val startingView=remember {LastMapView.initial(viewSettings)}
+    val initial=remember {Position(startingView.longitude,startingView.latitude)}
+    val initialCamera=remember {CameraPosition(center=if(forceFollow) stations.firstOrNull {it.callsign==selected}?.let {Position(it.longitude,it.latitude)} ?: initial else initial,zoom=startingView.zoom)}
     var labelCamera by remember {mutableStateOf(initialCamera)}
     var dimensions by remember {mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)}
     val points=(stations+extraPoints).distinctBy {it.callsign}

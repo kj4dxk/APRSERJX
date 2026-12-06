@@ -211,7 +211,8 @@ internal object UiHelp {
    "display.maximum_age_minutes"->"Hide stations older than this many minutes since reception. Reception continues and retained history is separate."
    "tactical.dead_reckoning"->"Estimate a moving station's present position from its last speed/course. The estimate is not a new received fix."
    "offline.enabled"->actions.getValue("Use downloaded base map only")
-   "map.tile_url"->"Raster tile template for the base map. Retain {z}, {x}, {y}; attribution and zoom bounds should match this provider."
+   "map.tile_url"->"Raster tile template for the base map. Use {z}, {x}, {y} or legacy %z, %x, %y; attribution and zoom bounds should match this provider."
+   "map.last_latitude","map.last_longitude","map.last_zoom"->"Last main-map view, saved when APRSERJX closes and restored at startup. Panning and zooming do not change your configured station position."
    ServicePreferences.TILE_RESOLUTION_KEY->"Choose tile detail for the pdeffenb base map. Follow OS uses high-resolution tiles above 100% display scaling."
    "map.project_preset_hidpi_url"->"Higher-resolution tile template for the pdeffenb preset on scaled displays. Leave blank to use standard tiles at every display scale."
    "map.attribution"->"Visible credit for map data and the tile provider. Retain the attribution required by your provider's license."

@@ -28,6 +28,7 @@ object ServicePreferences {
     } }
     fun load(values: Properties, document: TomlTable?) {
         BeaconPreferences.loadFields(values,document,fields)
+        TileTemplates.normalize(values)
         // An official sibling-app feed must follow the executable, not the copied file.
         val ownRepo=defaultText("services.source_url").substringAfterLast('/')
         val sibling=if(ownRepo=="APRSERJ64") "APRSERJX" else "APRSERJ64"
@@ -43,6 +44,7 @@ object ServicePreferences {
     fun writeMap(values: Properties)=BeaconPreferences.write(values,fields.filter {it.key.startsWith("map.")},false)
     fun writeServices(values: Properties)="\n[services]\n"+BeaconPreferences.write(values,fields.filter {it.key.startsWith("services.")},false)
     fun validate(values: Properties) {
+        TileTemplates.normalize(values)
         fun decimal(key: String)=values.getProperty("map.$key").toDouble()
         require(decimal("minimum_zoom") in 0.0..24.0 && decimal("maximum_zoom") in decimal("minimum_zoom")..24.0)
         require(decimal("initial_zoom") in decimal("minimum_zoom")..decimal("maximum_zoom"))

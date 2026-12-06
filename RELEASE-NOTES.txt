@@ -1,3 +1,9 @@
+2026.12.06.1307
+
+- Restore the last main-map location and zoom at startup. Save them to settings.toml on normal exit, update restart, or orderly process termination without changing the configured station position.
+- Accept legacy raster tile URL placeholders (%z, %x, %y) and email-escaped query separators alongside {z}, {x}, {y}.
+- Use shared core 29f0c52: correct Mic-E altitude and DAO precision, receive compressed numeric overlays and Internet identities, preserve non-UTF-8 APRS-IS packets, and reject malformed numeric reports instead of inventing compressed positions.
+
 2026.12.05.0742
 
 - Windows and Linux desktop settings now share one TOML schema and serializer. Preserve unrecognized fields and named-entry extensions, retain station-clear time, and select the correct official updater/help links after copying settings between platforms. Custom services and literal device/file paths remain intact. See docs/settings-interchange.md.
