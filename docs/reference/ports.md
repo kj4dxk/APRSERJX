@@ -11,6 +11,7 @@ Each `[[ports]]` table defines one entry. The default column shows schema values
 | `frequency_mhz` | (empty) | Radio frequency reminder (MHz) |
 | `enabled` | `true` | Enabled |
 | `protocol` | `Simply(KISS)` | Protocol |
+| `gpsd_service` | `false` | Present this NMEA TCP connection as GPSD |
 | `transport` | `serial` | Connection |
 | `device` | (empty) | Serial device (e.g. COM3) |
 | `endpoint` | (empty) | TCP host:port |

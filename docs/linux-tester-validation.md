@@ -50,3 +50,31 @@ cache interchange with other programs has not been established.
 Four optional tests require a Dire Wolf bench, moving/public-network traffic, or
 an explicitly enabled external tile adapter and are skipped in the normal suite.
 No RF packets, beacons or tester messages are sent by these regression tests.
+
+## Follow-up audit
+
+The December 1–6 Linux tester conversations and the forum port-logging discussion
+were rechecked after the build. This is an issue inventory, not a claim that all
+reported behavior has been resolved on each tester's hardware.
+
+| Additional report or gap | Audited status |
+| --- | --- |
+| Basic/Full map overlap, missing tiles and Full-map wheel zoom | Earlier repairs remain included. Kubuntu X11 maps have been exercised; the latest installed smoke check used the user's saved Basic-map profile. Wayland and every tester GPU are not verified. |
+| Linux serial device paths and corrupted GPSD input | Linux pseudo-terminal, real gpsd, invalid/checksum/noise, lost-fix and reconnect tests pass. Rob's physical USB receiver remains unverified. |
+| APRSIS32 XML ports, altitude and objects; POS parsing; Clear received stations | Existing implementations and regressions remain included. Mark confirmed POS loading; his two malformed coordinate rows are reported rather than guessed. |
+| Update restart surprise, search/discovery, settings retention | Explicit in-window restart choices and searchable updates remain included; installed upgrade retained settings. A complete in-app download-to-restart cycle for `.1413` has not been run against a published `.1413` release. |
+| About is hard to find | Available through Search/menu; the Help ribbon still labels its entry Version. Discoverability is only partly addressed. |
+| Port startup/error logging, rather than valid packets alone | Linux already records opening, serial error code/location and retry diagnostics in Ports and LOG monitor streams. Both diagnostics regression tests pass. TM-D750A hardware and Windows behavior were not rechecked. |
+| Finding a local callsign and nearby stations | The saved map view fix does not prove station discovery or server-filter coverage. Don's specific locate/local-traffic complaint needs a separate check. |
+| Large bottom form and insufficient map space | Moving Manage ports and earlier ribbon reduction are partial fixes. The bottom-form complaint and overall compact layout remain open. |
+| Custom-server snapshot panning is jumpy | URL normalization does not establish a renderer performance fix. This specific reproduction remains open. |
+| Map/cache sources and sharing | Multiple named sources, a clear cache-location workflow and cross-program cache interoperability remain open. |
+| RPM and older-distribution coverage | Existing RPM support was confirmed by Greg on OpenSUSE. This new local package validation was DEB/Kubuntu, not a new OpenSUSE RPM installation. |
+| Desktop launcher/menu behavior | A native launcher is packaged and used in Kubuntu. Fresh Debian 12/Mint desktop-menu discovery has not been repeated in this audit. |
+| Newest release availability | `.1413` is built, installed in Kubuntu and committed; it has not been published as a GitHub release. |
+
+The Linux desktop GitHub workflow passed for commit `22ecacb`. The manual
+workflow exposed a missing navigation entry for this validation page; the
+follow-up adds that entry and refreshes generated port references.
+The repaired manual build passed in Kubuntu: 32 chapters, configuration examples,
+local links, anchors and offline links validated, with 172 search entries.
