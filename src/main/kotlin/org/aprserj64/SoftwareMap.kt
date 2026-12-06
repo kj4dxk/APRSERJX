@@ -53,6 +53,11 @@ internal fun offsetPosition(center: Position, zoom: Double, dx: Double, dy: Doub
     return Position(longitude, Math.toDegrees(atan(sinh(mercator.coerceIn(-PI, PI)))))
 }
 
+internal fun cursorZoomCenter(center:Position,oldZoom:Double,newZoom:Double,dx:Double,dy:Double):Position {
+    val target=offsetPosition(center,oldZoom,dx,dy)
+    return offsetPosition(target,newZoom,-dx,-dy)
+}
+
 @Composable internal fun SoftwareMapImage(
     state: MapState, style: BaseStyle, revision: Any?, minZoom: Double, maxZoom: Double,
     tapped: (Position) -> Unit = {}, layers: @Composable @MaplibreComposable () -> Unit = {}
@@ -83,7 +88,9 @@ internal fun offsetPosition(center: Position, zoom: Double, dx: Double, dy: Doub
                 if(event.type==PointerEventType.Scroll){
                     val change=event.changes.first()
                     val c=state.cameraPosition
-                    state.setCameraPosition(c.copy(zoom=(c.zoom-change.scrollDelta.y).coerceIn(minZoom,maxZoom)))
+                    val zoom=(c.zoom-change.scrollDelta.y).coerceIn(minZoom,maxZoom)
+                    state.setCameraPosition(c.copy(zoom=zoom,center=cursorZoomCenter(c.center,c.zoom,zoom,
+                        (change.position.x-size.width/2.0)/density.density,(change.position.y-size.height/2.0)/density.density)))
                     change.consume()
                 }
             }

@@ -310,6 +310,7 @@ fun main(args: Array<String>) {
                         CommandGroup("APRS-IS") { Command(if(connection==AprsConnectionState.STOPPED) "Connect…" else "Disconnect"){if(connection==AprsConnectionState.STOPPED) settings=true else model.disconnect(remember=!demo)} }
                         CommandGroup("Beaconing"){HelpSwitch("Enable or disable station beaconing",beacon.enabled,{saveFlag("beacon.enabled",it)});HelpText(if(beacon.enabled) "On" else "Off")}
                         CommandGroup("Radio ports") {
+                            Command("Manage ports…",icon=AppIcons.Settings){portWorkspace=true}
                             model.ports.forEachIndexed {index,port ->
                                 val enabled=port.getProperty("enabled").toBoolean()
                                 Command((if(enabled) "Disable " else "Enable ")+port.getProperty("name")) {
@@ -317,7 +318,6 @@ fun main(args: Array<String>) {
                                     model.savePreferences(java.util.Properties().apply {putAll(model.settings)},model.entities,ports)
                                 }
                             }
-                            Command("Manage ports…",icon=AppIcons.Settings){portWorkspace=true}
                         }
                         CommandGroup("Diagnostics"){Command("Packet monitor…",icon=AppIcons.Search){packetMonitor=true}}
                     }
@@ -431,7 +431,7 @@ fun main(args: Array<String>) {
                 }
                 val mapStations = (localStations + filtered + listOfNotNull(stations.firstOrNull { mainFollow && it.callsign==selected })).distinctBy { it.callsign }
                 if(mainFollow && selected!=null && mapStations.none {it.callsign==selected}) HelpText("Waiting for a position from "+selected)
-                key(mapConfigurationKey(model)) {MapPanel(mapStations,selected,model,beaconCenter,Modifier.weight(1f).fillMaxHeight(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it) }}
+                key(mapConfigurationKey(model)) {MapPanel(mapStations,selected,model,beaconCenter,Modifier.weight(1f).fillMaxHeight(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it);openTool("Station") }}
             }
             if(showChat) ChatPanel(account,selected,::selectStation,rows,model,Modifier.width((model.settings.getProperty("display.chat_width").toIntOrNull() ?: 350).coerceIn(260,700).dp).fillMaxHeight(),focusChat,::stationMenu,{saveFlag("display.chat_visible",false)})
         }
@@ -675,11 +675,6 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         is MapEvent.FrameRendered -> if(event.stats?.frameCount == 1L) println("MAP_FIRST_FRAME ${event.stats}")
         else -> Unit
     } } }
-    LaunchedEffect(selected,mapReady) {
-        if(mapReady) stations.firstOrNull {it.callsign==selected}?.let {
-            moveMap(CameraUpdate(center=Position(it.longitude,it.latitude),bearing=0.0,pitch=0.0))
-        }
-    }
     val followed=stations.firstOrNull {it.callsign==selected}
     chosenPoint?.let {point->AlertDialog(onDismissRequest={chosenPoint=null},title={HelpText(point.comment)},text={HelpText("${point.latitude}, ${point.longitude}")},confirmButton={HelpTextButton(UiHelp.action("Close"),onClick={chosenPoint=null}){HelpText("Close")}})}
     chosenAlert?.let {alert->AlertDialog(onDismissRequest={chosenAlert=null},title={HelpText("${alert.severity}: ${alert.event}")},
@@ -920,6 +915,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             .onSuccess {copyNotice="Copied";copySequence++}
             .onFailure {copyNotice="";validation="Unable to copy right now. Select the address and press Ctrl+C, or try again."}
     }
+    var browseXml by remember {mutableStateOf(false)}
     var testing by remember {mutableStateOf(false)}
     var testResult by remember {mutableStateOf("")}
     var testJob by remember {mutableStateOf<kotlinx.coroutines.Job?>(null)}
@@ -931,11 +927,11 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         Surface {Column(Modifier.fillMaxSize().padding(22.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             HelpText("Station setup",fontSize=22.sp)
             ScrollableForm(Modifier.weight(1f).fillMaxWidth()) {
-            HelpButton("Choose the XML saved by APRSIS32",onClick={
-                val picker=javax.swing.JFileChooser().apply {fileFilter=javax.swing.filechooser.FileNameExtensionFilter("APRSIS32 settings (*.xml)","xml")}
-                if(picker.showOpenDialog(window)==javax.swing.JFileChooser.APPROVE_OPTION) {
+            HelpButton("Choose the XML saved by APRSIS32, including hidden Wine folders",onClick={browseXml=!browseXml}) {HelpText("Import APRSIS32 settings…")}
+            if(browseXml) InlineFileBrowser(setOf("xml"),selected={file->
+                browseXml=false
                     try {
-                        val profile=readLegacyLogin(picker.selectedFile.toPath())
+                        val profile=readLegacyLogin(file)
                         call=profile.call;pass=profile.pass;receiveOnly=profile.receiveOnly
                         importedAltitude=profile.altitudeMeters
                         profile.endpoint?.let {host=it;preset=presets.indexOfFirst {server->server.endpoint==it}}
@@ -943,8 +939,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                         if(profile.latitude!=null && profile.longitude!=null){lat=profile.latitude.toString();lon=profile.longitude.toString()}
                         imported=true;manual=false;validation="";importMessage=""
                     } catch(e:Exception) {importMessage=if(e is IllegalArgumentException && e.message in listOf("Choose an APRSIS32 XML file under 32 MB.","Choose an APRSIS32 configuration XML file.","This XML has no usable station callsign.","The saved APRS-IS passcode is invalid. Use manual setup.")) e.message.orEmpty() else "Unable to import this APRSIS32 configuration. Check the file or use manual setup."}
-                }
-            }){HelpText("Import APRSIS32 settings…")}
+            },dismiss={browseXml=false})
             HelpText("Import your callsign, APRS-IS passcode, server and receive-area coordinates. Radio ports and beacon settings are configured separately.",fontSize=12.sp)
             if(importMessage.isNotBlank()) HelpText(importMessage,color=MaterialTheme.colors.error)
             if(imported && !manual) HelpText("$call · "+(if(receiveOnly) "Receive only" else "Saved passcode loaded")+" · $host")

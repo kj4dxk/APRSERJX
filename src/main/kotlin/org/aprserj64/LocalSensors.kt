@@ -58,10 +58,15 @@ object LocalSensors {
  fun weather(model:AppModel,now:Long):String {
   val weather=weatherSample(model,now)
   val p=model.settings
-  val c=WxNow.weatherFields(weather)
   val position=model.beaconState.value.position?.takeIf {it.current}?:error("Weather needs a current position")
   val name=p.getProperty("weatherstation.object")
-  return if(name.isBlank())BeaconPackets.position(model.account.value,position,BeaconFormat(table='/',symbol='_',courseSpeed=false,altitude=false),c)
-   else BeaconPackets.entity(model.account.value,name,false,true,position,BeaconFormat(table='/',symbol='_',courseSpeed=false,altitude=false),c)
+  return weatherPacket(model.account.value,position,weather,name)
  }
+}
+
+internal fun weatherPacket(call:String,position:BeaconPosition,weather:AprsWeather,name:String=""):String {
+ val format=BeaconFormat(table='/',symbol='_',timestamp=BeaconTimestamp.DHM,compressed=false,courseSpeed=false,altitude=false)
+ val fields=WxNow.weatherFields(weather)
+ return if(name.isBlank())BeaconPackets.position(call,position,format,fields)
+ else BeaconPackets.entity(call,name,false,true,position,format,fields)
 }

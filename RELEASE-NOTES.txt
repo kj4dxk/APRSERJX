@@ -1,3 +1,14 @@
+2026.12.06.1413
+
+- Repair conversion from IS-Server to APRS-IS feed: retain login and filter, enable Apply immediately, and keep connection changes in the draft until Apply.
+- Subscribe blank receive-only feed filters to the saved receive region. Accept Internet station identities and byte-safe APRS-IS framing without enabling transmit routes.
+- Identify GPSD explicitly in Ports, retain its endpoint and NMEA watch command, and keep GPS connections receive only.
+- Show configured own-station coordinates without waiting for an APRS-IS echo. Open station details from map icons without automatically recentering; retain explicit Follow and Locate.
+- Keep the location under the mouse when zooming software/raster maps. Put Manage ports before the per-port ribbon controls.
+- Browse XML, GPX and POS files inside the current window, including hidden Wine folders. Show or hide imported GPX/POS overlays without removing the file list.
+- Delay hover help for five seconds and suppress it on focused text fields.
+- Emit conventional timestamped own-station weather with explicit unknown wind/gust/temperature fields. A configured weather object name still intentionally sends an object. Physical radio compatibility needs a device check.
+
 2026.12.06.1307
 
 - Restore the last main-map location and zoom at startup. Save them to settings.toml on normal exit, update restart, or orderly process termination without changing the configured station position.

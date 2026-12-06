@@ -13,6 +13,7 @@ import org.aprsfoundation.core.*
 class RadioPorts(val call: String, values: Properties, configs: List<Properties>, parent: CoroutineScope,
     private val traffic: (String,String,String)->Unit = {_,_,_->}, private val network: NetworkRoutes = NetworkRoutes()) : AutoCloseable, AprsMessageTransport {
     private val scope=CoroutineScope(parent.coroutineContext+SupervisorJob(parent.coroutineContext[Job]))
+    private val savedSettings=values
     private val router=RadioRouter(call,PortPreferences.rules(values))
     private val routing=Mutex()
     private val events=Channel<Pair<String,RadioPacket>>(128)
@@ -95,7 +96,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         scope.launch {while(isActive) {routing.withLock {stations.value=store.snapshot(System.currentTimeMillis())};delay(1000)}}
     }
     @Synchronized fun updatePorts(configs: List<Properties>) {
-        val enabled=configs.filter {it.getProperty("enabled").toBoolean()}.map(::PortConfig)
+        val enabled=configs.filter {it.getProperty("enabled").toBoolean()}.map {PortConfig(FeedConfiguration.effective(it,savedSettings,call))}
         val previous=devices
         val unchanged=enabled.filter {previous[it.name]?.config?.values==it.values}.map {it.name}.toSet()
         previous.filterKeys {it !in unchanged}.forEach {(name,port)->

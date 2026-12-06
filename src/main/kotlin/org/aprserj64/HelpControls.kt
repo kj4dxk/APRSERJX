@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
@@ -22,9 +23,9 @@ private val LocalHelpControl=staticCompositionLocalOf {false}
 
 /** Hover help also works for disabled controls; wrapping keeps their click/focus behavior intact. */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun HelpArea(help:String,modifier:Modifier=Modifier,content:@Composable ()->Unit) {
- TooltipArea(modifier=modifier,delayMillis=650,tooltip={
-  Surface(color=Color(0xFF263740),contentColor=Color.White,elevation=8.dp,shape=RoundedCornerShape(6.dp)) {
+@Composable internal fun HelpArea(help:String,modifier:Modifier=Modifier,enabled:Boolean=true,content:@Composable ()->Unit) {
+ TooltipArea(modifier=modifier,delayMillis=5000,tooltip={
+  if(enabled) Surface(color=Color(0xFF263740),contentColor=Color.White,elevation=8.dp,shape=RoundedCornerShape(6.dp)) {
    Text(help,Modifier.widthIn(max=380.dp).padding(12.dp),fontSize=13.sp)
   }
  }) {CompositionLocalProvider(LocalHelpControl provides true,content=content)}
@@ -58,7 +59,8 @@ private val LocalHelpControl=staticCompositionLocalOf {false}
  enabled:Boolean=true,readOnly:Boolean=false,label:(@Composable ()->Unit)?=null,placeholder:(@Composable ()->Unit)?=null,
  isError:Boolean=false,visualTransformation:VisualTransformation=VisualTransformation.None,singleLine:Boolean=false,maxLines:Int=Int.MAX_VALUE,
  fill:Boolean=false) {
- HelpArea(help,modifier) {OutlinedTextField(value,onValueChange,modifier=if(fill)Modifier.fillMaxWidth() else Modifier,
+ var focused by remember {mutableStateOf(false)}
+ HelpArea(help,modifier,enabled=!focused) {OutlinedTextField(value,onValueChange,modifier=(if(fill)Modifier.fillMaxWidth() else Modifier).onFocusChanged {focused=it.hasFocus},
   enabled=enabled,readOnly=readOnly,label=label,placeholder=placeholder,isError=isError,visualTransformation=visualTransformation,singleLine=singleLine,maxLines=maxLines)}
 }
 @Composable internal fun HelpCheckbox(help:String,checked:Boolean,onCheckedChange:((Boolean)->Unit)?,modifier:Modifier=Modifier,enabled:Boolean=true) {

@@ -17,7 +17,7 @@ internal class PortDraft(val id: String, initial: Map<String,String>) {
     val name get()=values["name"].orEmpty()
     val protocol get()=values["protocol"].orEmpty()
     val enabled get()=values["enabled"]=="true"
-    val radio get()=protocol !in PortPreferences.services && protocol !in listOf("NMEA","Weather")
+    val radio get()=protocol !in PortPreferences.services && protocol !in PortPreferences.gpsProtocols && protocol!="Weather"
     val canTransmit get()=radio && protocol !in PortPreferences.readOnly
 }
 
@@ -91,10 +91,17 @@ internal class PortWorkspaceDraft(settings: Properties, ports: List<Properties>,
     fun set(id: String, key: String, value: String)=change {devices.first {it.id==id}.values[key]=value}
     fun profile(port: PortDraft, protocol: String)=change {
         val seed=PortPreferences.defaults(protocol).entriesMap()
+        val login=port.values["service_call"].orEmpty()
+        val filter=port.values["service_filter"].orEmpty()
         val keep=setOf("name","enabled","device","endpoint","baud","transport","notes","frequency_mhz",
             "transmit","beacon_path","message_path")
         seed.filterKeys {it !in keep}.forEach {(key,value)->port.values[key]=value}
-        if(protocol=="AGW" || protocol in PortPreferences.services) port.values["transport"]="tcp"
+        if(protocol=="APRS-IS feed") {
+            port.values["service_call"]=login.takeIf {org.aprsfoundation.core.AprsProtocol.validCallsign(it)}
+                ?: values["callsign"].orEmpty().takeIf {org.aprsfoundation.core.AprsProtocol.validCallsign(it)}.orEmpty()
+            port.values["service_filter"]=filter
+        }
+        if(protocol=="AGW" || protocol=="GPSD" || protocol in PortPreferences.services) port.values["transport"]="tcp"
         else if(protocol!="Simply(KISS)" && port.values["transport"]=="ble") port.values["transport"]="serial"
     }
     fun useGps(port: PortDraft, enable: Boolean=false)=change {
@@ -105,7 +112,7 @@ internal class PortWorkspaceDraft(settings: Properties, ports: List<Properties>,
     fun importLegacyGps(): String {
         val source=values["position.source"];require(source in listOf("gps_serial","gps_tcp","gpsd"))
         val sourceValues=values.toMap()
-        val props=PortPreferences.defaults("NMEA").apply {
+        val props=PortPreferences.defaults(if(source=="gpsd") "GPSD" else "NMEA").apply {
             setProperty("name",uniqueName("GPS"))
             if(source=="gps_serial") {setProperty("device",sourceValues["position.serial_port"].orEmpty());setProperty("baud",sourceValues["position.serial_baud"].orEmpty())}
             else {

@@ -17,6 +17,7 @@ class MapImports(private val model:AppModel,private val scope:CoroutineScope) {
  fun reload(){
   refreshLocalMap()
   job?.cancel();job=scope.launch(Dispatchers.IO){
+  if(!model.settings.getProperty("imports.gpx_enabled","true").toBoolean()) {content.value=GpxContent(emptyList(),emptyList());status.value="Imported overlays hidden";return@launch}
   val files=names(model.settings.getProperty("imports.gpx_files"));val limit=model.settings.getProperty("imports.maximum_points").toInt()
   runCatching {val data=files.map {parse(model.directory.resolve(it),limit)};require(data.sumOf {it.waypoints.size+it.shapes.sumOf {s->s.shape.points.size}}<=limit){"Too many GPX points"};GpxContent(data.flatMap {it.shapes},data.flatMap {it.waypoints},data.sumOf {it.skipped},data.flatMap {it.problems})}
    .onSuccess {content.value=it;status.value="${it.shapes.size} tracks/routes, ${it.waypoints.size} waypoints"+if(it.skipped==0)"" else " · Skipped ${it.skipped} invalid POS entries: ${it.problems.first()}"}

@@ -88,7 +88,9 @@ private val tileReaders=Dispatchers.IO.limitedParallelism(4)
                     val event=awaitPointerEvent()
                     if(event.type==PointerEventType.Scroll){
                         val change=event.changes.first();val c=state.cameraPosition
-                        state.setCameraPosition(c.copy(zoom=(c.zoom-change.scrollDelta.y).coerceIn(0.0,maxZoom.toDouble())))
+                        val zoom=(c.zoom-change.scrollDelta.y).coerceIn(0.0,maxZoom.toDouble())
+                        state.setCameraPosition(c.copy(zoom=zoom,center=cursorZoomCenter(c.center,c.zoom,zoom,
+                            (change.position.x-size.width/2.0)/density,(change.position.y-size.height/2.0)/density)))
                         change.consume()
                     }
                 }

@@ -27,6 +27,7 @@ object AdvancedPreferences {
   BeaconField("imports.bundled_osm","Show bundled Boston map","false",SettingKind.BOOLEAN),
   BeaconField("imports.osm_file","Local OpenStreetMap XML file",""),
   BeaconField("imports.gpx_files","GPX or POS files to display (one per line)","[]",SettingKind.STRINGS),
+  BeaconField("imports.gpx_enabled","Show imported GPX/POS overlays","true",SettingKind.BOOLEAN),
   BeaconField("imports.maximum_points","Maximum imported points","20000",SettingKind.INTEGER),
   BeaconField("platforms.entries","Platform overrides: destination-prefix=name","[]",SettingKind.STRINGS),
   BeaconField("platforms.file","Optional APRS tocall definitions JSON file",""),

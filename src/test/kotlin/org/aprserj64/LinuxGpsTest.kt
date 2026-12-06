@@ -36,6 +36,18 @@ class LinuxGpsTest {
                     assertEquals(48.1173,fix.latitude,.0001)
                     assertEquals(11.5166667,fix.longitude,.0001)
                 }
+                val draft=PortWorkspaceDraft(settings,emptyList(),emptyList())
+                val id=draft.importLegacyGps()
+                val port=draft.devices.single {it.id==id}
+                RadioPorts("N0CALL-1",settings,listOf(port.values.properties()),this).use {ports->
+                    val reading=withTimeout(20000) {
+                        while(!ports.gps(port.name).valid) delay(100)
+                        ports.gps(port.name)
+                    }
+                    assertEquals(48.1173,reading.position!!.fix.latitude,.0001)
+                    assertEquals("GPSD",port.protocol)
+                    assertFalse(port.canTransmit)
+                }
             } finally {
                 gpsd.destroyForcibly();gpsd.waitFor();sender.cancel();source.close();sender.join()
             }

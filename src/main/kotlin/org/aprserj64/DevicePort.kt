@@ -272,11 +272,11 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
                         val value=if('>' !in original && '$' in original) "$"+original.substringAfter('$') else original
                         if(config.protocol=="Weather") {
                             (UltimeterWeather.decode(config.text("service_call").ifBlank {"LOCAL"},value,System.currentTimeMillis()) ?: AprsObservations.weather(value,System.currentTimeMillis()))?.let(weather)
-                        } else if(value.startsWith('$') && (config.protocol=="NMEA" || config.flag("provides_nmea"))) {
+                        } else if(value.startsWith('$') && (config.protocol in PortPreferences.gpsProtocols || config.flag("provides_nmea"))) {
                             diagnostics.accept(value,System.currentTimeMillis())?.let {gpsSky.value=it}
                             val fix=gps.accept(value,System.currentTimeMillis())
                             if(fix!=null) nmea(GpsReading(fix,true,"GPS fix")) else if(!gps.valid) nmea(GpsReading(detail="No GPS fix"))
-                        } else if(config.protocol!="NMEA") {
+                        } else if(config.protocol !in PortPreferences.gpsProtocols) {
                             val legacy=text.accept(RadioPacket.decodeMonitorText(value))
                             val parsed=if(config.protocol=="TEXT") decoder?.receive((value+"\n").toByteArray(Charsets.ISO_8859_1))?.firstOrNull() else null
                             (parsed ?: legacy)?.let {received(it)}
