@@ -55,7 +55,7 @@ import java.time.Instant
  val bounds=remember {windowBounds(1100,800)}
  Window(icon=AppIcon.window,onCloseRequest=dismiss,title="Tools",state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
   LaunchedEffect(initialTab,requestId) {tab=initialTab;result="";window.toFront();window.requestFocus()}
-  MaterialTheme(colors=MaterialTheme.colors) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
+  ApplicationTheme(model) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
    Row(Modifier.weight(1f)) {
     SectionNavigator(toolSections,tab,Modifier.width(230.dp).fillMaxHeight(),model.settings.getProperty("callsign",""),onNavigate={if(it.startsWith("tools:")) {tab=it.substringAfter(':');result=""} else onNavigate(it)}) {tab=it;result=""}
     Divider(Modifier.fillMaxHeight().width(1.dp))

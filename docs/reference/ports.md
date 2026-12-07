@@ -8,6 +8,7 @@ Each `[[ports]]` table defines one entry. The default column shows schema values
 | --- | --- | --- |
 | `name` | `New port` | Port name |
 | `notes` | (empty) | Setup notes |
+| `monitor_raw` | `false` | Capture raw received bytes in port monitor |
 | `frequency_mhz` | (empty) | Radio frequency reminder (MHz) |
 | `enabled` | `true` | Enabled |
 | `protocol` | `Simply(KISS)` | Protocol |

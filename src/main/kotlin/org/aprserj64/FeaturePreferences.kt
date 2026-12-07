@@ -5,7 +5,7 @@ import java.net.URI
 import org.aprsfoundation.core.*
 
 object FeaturePreferences {
- val fields=AdvancedPreferences.fields+AdditionalPreferences.fields+TacticalPreferences.fields+listOf(
+ val fields=LinuxDisplayPreferences.fields+AdvancedPreferences.fields+AdditionalPreferences.fields+TacticalPreferences.fields+listOf(
   BeaconField("connectivity.failover","Try other saved APRS-IS presets on failure","false",SettingKind.BOOLEAN),
   BeaconField("connectivity.aprs_is_adapter","APRS-IS adapter","auto"),
   BeaconField("connectivity.tcp_device_adapter","TCP devices adapter","auto"),
@@ -64,6 +64,7 @@ object FeaturePreferences {
   BeaconField("alerts.minimum_seconds","Minimum sound interval","30",SettingKind.INTEGER)
  )
  fun validate(p: Properties) {
+  LinuxDisplayPreferences.validate(p)
   NetworkResource.entries.forEach { resource ->
    val selection=p.getProperty(resource.key,AUTO_ADAPTER)
    require(selection in listOf(AUTO_ADAPTER,SYSTEM_ADAPTER) || selection.startsWith("nic:") && selection.length in 5..128)

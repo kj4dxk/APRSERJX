@@ -41,15 +41,16 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
     init {
         updatePorts(configs)
         scope.launch {for((name,packet) in events) routing.withLock {
-            val now=System.currentTimeMillis();val device=devices[name] ?: return@withLock
-            if(!device.config.isRf) {
-                localForChat.entries.removeIf {now-it.value.second>heardMillis}
-                if(localForChat.size<4096)localForChat[packet.source]=name to now
-            }
+            val now=System.currentTimeMillis()
             traffic(name,"RX",packet.line())
             store.receive(packet.line(),now);stations.value=store.snapshot(now)
             AprsProtocol.parse(packet.line(),now)?.let {positions[it.callsign]=AprsSpatial.fix(it)}
             if(positions.size>10000){positions.entries.removeIf {now-it.value.timeMillis>1800000};while(positions.size>10000)positions.keys.firstOrNull()?.let {positions.remove(it)}}
+            val device=devices[name] ?: return@withLock
+            if(!device.config.isRf) {
+                localForChat.entries.removeIf {now-it.value.second>heardMillis}
+                if(localForChat.size<4096)localForChat[packet.source]=name to now
+            }
             if(!device.config.isRf) {
                 if(device.config.flag("rf_to_is") && client?.canSend()==true && !router.duplicate("local",packet,now)) {
                     router.toInternet(packet,false)?.let {line->runCatching {client?.sendGated(call,line);traffic("APRS-IS","TX",line);router.transmitted("local",packet,now)}}
@@ -106,9 +107,9 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         }
         devices=enabled.associate {config->
             val name=config.name
-            name to (previous[name]?.takeIf {name in unchanged} ?: DevicePort(config,scope,{events.trySend(name to it).isSuccess},{reading->
+            name to (previous[name]?.takeIf {name in unchanged} ?: DevicePort(config,scope,{events.send(name to it);true},{reading->
                 fixes[name]=if(!reading.valid && reading.position==null) fixes[name]?.copy(valid=false,detail=reading.detail) ?: reading else reading
-            },{packet->traffic(name,"TX",packet.line())},{sample->weatherReadings[name]=sample},network,{message->traffic(name,"LOG",message)}))
+            },{packet->traffic(name,"TX",packet.line())},{sample->weatherReadings[name]=sample},network,{message->traffic(name,"LOG",message)},{message->traffic(name,"RAW",message)}))
         }
         statusObserver?.cancel()
         val current=devices

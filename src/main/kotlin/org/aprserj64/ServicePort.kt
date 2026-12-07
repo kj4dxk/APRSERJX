@@ -9,7 +9,7 @@ import org.aprsfoundation.core.*
 
 /** Non-RF endpoints. Their input never populates RF heard tables or digipeats. */
 internal class ServicePort(private val config:PortConfig,private val scope:CoroutineScope,
- private val receive:suspend (RadioPacket)->Unit,private val connected:(String)->Unit,private val network:NetworkRoutes=NetworkRoutes()):AutoCloseable {
+ private val receive:suspend (RadioPacket)->Unit,private val connected:(String)->Unit,private val network:NetworkRoutes=NetworkRoutes(),private val rawInput:(String)->Unit={}):AutoCloseable {
  private var listener:AutoCloseable?=null
  private class Peer(val output:OutputStream) {val queue=Channel<ByteArray>(128);@Volatile var filter:PacketFilter?=null;@Volatile var call="";val gated=ConcurrentHashMap<String,Long>();val associated=ConcurrentHashMap<String,Long>()}
  private val clients=ConcurrentHashMap<Socket,Peer>()
@@ -46,6 +46,7 @@ internal class ServicePort(private val config:PortConfig,private val scope:Corou
      val count=try {socket.getInputStream().read(buffer)} catch(_:SocketTimeoutException){continue}
       catch(error:SocketException){if(socket.isClosed || !currentCoroutineContext().isActive)break else throw error}
      if(count<0)break
+     if(config.flag("monitor_raw"))rawInput(rawInputText(buffer.copyOf(count)))
      for(i in 0 until count) decoder.accept(buffer[i].toInt() and 255)?.let {line->
       RadioPacket.parse(line,receiveOnly=true)?.let {accept(it)}
      }

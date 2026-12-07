@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.aprsfoundation.core.*
 import kotlinx.serialization.json.*
 
-data class StationMetadata(val call:String,val time:Long,val rf:Boolean,val messageCapable:Boolean,val platform:String,val frequency:AprsFrequency?,val direct:Boolean=false,val igate:Boolean=false,val telemetry:Boolean=false,val status:Boolean=false,val frequencyIssue:Boolean=false,val weather:Boolean=false)
+data class StationMetadata(val call:String,val time:Long,val rf:Boolean,val messageCapable:Boolean,val platform:String,val frequency:AprsFrequency?,val direct:Boolean=false,val igate:Boolean=false,val telemetry:Boolean=false,val status:Boolean=false,val frequencyIssue:Boolean=false,val weather:Boolean=false,val path:String="")
 class StationViews(private val home:java.nio.file.Path?=null,private val setting:(String)->String?={null}) {
  private val directTimes=linkedMapOf<String,Long>()
  private val igateTimes=linkedMapOf<String,Long>()
@@ -39,7 +39,7 @@ class StationViews(private val home:java.nio.file.Path?=null,private val setting
 
  val stations=MutableStateFlow<Map<String,StationMetadata>>(emptyMap())
  @Synchronized fun receive(port:String,line:String,time:Long=System.currentTimeMillis(),rf:Boolean=port!="APRS-IS") {
-  val outer=RadioPacket.parse(line)?:return
+  val outer=RadioPacket.parse(line,receiveOnly=!rf)?:return
   val p=outer.content()?:return
   val direct=rf && outer===p && p.usedHops==0
   val lifetime=(setting("radio.heard_seconds")?.toLongOrNull()?:1800)*1000
@@ -59,7 +59,7 @@ class StationViews(private val home:java.nio.file.Path?=null,private val setting
    AprsObservations.telemetry(line,time)!=null || previous?.telemetry==true,
    p.payload.startsWith('>') || previous?.status==true,
    s?.comment?.let {"MHz" in it && (StationCapabilities.frequency(it)==null || StationCapabilities.frequency(it)?.tone==null)}?:previous?.frequencyIssue?:false,
-   AprsObservations.weather(line,time)!=null || previous?.weather==true)
+   AprsObservations.weather(line,time)!=null || previous?.weather==true,p.path.joinToString(","))
   stations.value=(stations.value.filterValues {time-it.time<86400000}.mapValues {(key,value)->value.copy(direct=key in directTimes,igate=key in igateTimes)}+ (call to metadata)).entries.toList().takeLast(5000).associate {it.toPair()}
  }
 }

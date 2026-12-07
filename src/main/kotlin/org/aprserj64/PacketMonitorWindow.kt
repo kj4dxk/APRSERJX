@@ -18,8 +18,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 data class PacketStream(val port: String, val direction: String) {
-    val title get()=when(direction){"RX"->"$port received";"LOG"->"$port connection log";else->"$port sent"}
-    fun matches(entry: TrafficEntry)=entry.port==port && entry.direction==direction
+    val title get()=when(direction){"ALL"->"$port traffic";"RAW"->"$port raw input";"RX"->"$port received";"LOG"->"$port connection log";else->"$port sent"}
+    fun matches(entry: TrafficEntry)=entry.port==port && (direction=="ALL" || entry.direction==direction)
 }
 
 @Composable fun PacketMonitorWindow(model: AppModel,stream: PacketStream?=null,offset: Int=0,
@@ -39,7 +39,7 @@ data class PacketStream(val port: String, val direction: String) {
     val bounds=remember {windowBounds(if(stream==null) 1100 else 760,if(stream==null) 760 else 520,offset)}
     Window(icon=AppIcon.window,onCloseRequest=dismiss,title="${stream?.title ?: "Packet monitor"} — APRSERJX",
         state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
-        MaterialTheme(colors=applicationColors(model)) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
+        ApplicationTheme(model) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
             Row {
                 HelpField(UiHelp.field("Callsign, path or port"),query,{query=it},label={HelpText("Callsign, path or port")},modifier=Modifier.weight(1f),singleLine=true,fill=true)
                 HelpTextButton(UiHelp.action(if(paused==null) "Pause display" else "Resume"),onClick={paused=if(paused==null) entries else null}) {HelpText(if(paused==null) "Pause display" else "Resume")}
@@ -52,7 +52,7 @@ data class PacketStream(val port: String, val direction: String) {
                     HelpTextButton(UiHelp.action("Open packet stream"),onClick={menu=true}) {HelpText("Open packet stream")}
                     DropdownMenu(menu,{menu=false}) {
                         (listOf("APRS-IS")+savedPorts).distinct().forEach {port->
-                            listOf("RX","TX","LOG").forEach {direction->
+                            listOf("ALL","RX","TX","LOG","RAW").forEach {direction->
                                 val selected=PacketStream(port,direction)
                                 HelpMenuItem(UiHelp.action(selected.title),onClick={menu=false;openStream(selected)}) {HelpText(selected.title)}
                             }

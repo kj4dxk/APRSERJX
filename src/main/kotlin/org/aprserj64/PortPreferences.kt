@@ -21,6 +21,7 @@ object PortPreferences {
     val fields=listOf(
         BeaconField("name","Port name","New port"),
         BeaconField("notes","Setup notes",""),
+        BeaconField("monitor_raw","Capture raw received bytes in port monitor","false",b),
         BeaconField("frequency_mhz","Radio frequency reminder (MHz)",""),
         BeaconField("enabled","Enabled","true",b),
         BeaconField("protocol","Protocol","Simply(KISS)",choices=protocols),

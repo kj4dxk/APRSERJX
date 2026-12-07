@@ -69,3 +69,22 @@ APRSIS32 offered similar generic options. **Simply KISS** accepted binary KISS d
 Advanced port fields include open/close commands, expected response text, command delay/timeouts, KISS parameters and transmit rate limits. Command entries can use `command|expected-response`; escaped carriage returns belong inside quoted TOML strings. Start with the selected profile's values and change only what the device requires.
 
 See [routing](routing.md), [port settings reference](../reference/ports.md), and [device troubleshooting](../help/troubleshooting.md#gps-or-radio-port-will-not-connect).
+
+
+## Monitor incoming data before it reaches the map
+
+Select a port and choose **Monitor this port**. The view combines its received
+packets and connection/error logs. Enable **Capture raw input** in the port draft,
+then Apply, to also see incoming bytes that cannot yet be decoded as APRS.
+Control and binary bytes are escaped. Raw receive records are not transmitted,
+archived as station reports, or counted as invalid APRS packets merely because
+they are binary. Stop capture by clearing the switch and applying again.
+
+Display categories and age limits can hide positions; RF gating and digipeater
+output rules do not suppress valid incoming positions. If the missing packet is
+absent even from raw input, investigate the upstream modem/feed and selected
+channel before changing map filters.
+
+GPSD appears explicitly in the port profile selector. Its portable file uses a
+standard NMEA TCP connection plus a preserved GPSD presentation extension, so
+APRSERJ64 can still open it. The endpoint and WATCH command remain editable.

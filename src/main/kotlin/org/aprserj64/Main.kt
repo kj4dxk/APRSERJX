@@ -108,7 +108,7 @@ fun main(args: Array<String>) {
                 MaterialTheme {Surface(Modifier.fillMaxSize()) {
                     StartupRecovery(home,requireNotNull(outcome.exceptionOrNull()),onRetry={if(startup.isFailure)startup=loadModel()},onClose={exitApplication()})
                 }}
-            } else MaterialTheme(colors=applicationColors(model)) {
+            } else ApplicationTheme(model) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
                     Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args) { if(model.saveLastMapView()) {qaMetrics?.cancel();model.close();exitApplication()} } } }
                 }
@@ -152,11 +152,15 @@ fun main(args: Array<String>) {
         val edited=java.util.Properties().apply {putAll(model.settings);setProperty(key,value.toString())}
         model.savePreferences(edited,model.entities)
     }
-    val showStations=remember(settingsRevision){model.settings.getProperty("display.stations_visible","true").toBoolean()}
+    val mapFocus=remember(settingsRevision){model.settings.getProperty("display.map_focus","false").toBoolean()}
+    val compact=remember(settingsRevision){model.settings.getProperty("display.compact","true").toBoolean()}
+    var ribbonActivity by remember {mutableStateOf(0)}
+    LaunchedEffect(expanded,ribbonActivity,settingsRevision) {val seconds=model.settings.getProperty("display.ribbon_hide_seconds","0").toLong();if(expanded && seconds>0){delay(seconds*1000);saveFlag("display.ribbon_expanded",false)}}
+    val showStations=remember(settingsRevision){model.settings.getProperty("display.stations_visible","true").toBoolean() && !mapFocus}
     var focusChat by remember {mutableStateOf(0)}
     var hotgWindowRequest by remember(account,demo){mutableStateOf(0)}
     var hotgStatus by remember(account,demo){mutableStateOf("")}
-    val showChat=remember(settingsRevision){model.settings.getProperty("display.chat_visible","true").toBoolean()}
+    val showChat=remember(settingsRevision){model.settings.getProperty("display.chat_visible","true").toBoolean() && !mapFocus}
     var listMenu by remember {mutableStateOf(false)}
     fun openTool(page:String) {toolPage=page;toolRequest++;tools=true}
     val tracking=remember {mutableStateListOf<String>().apply {addAll(names(model.settings.getProperty("display.tracking_calls")))}}
@@ -226,6 +230,7 @@ fun main(args: Array<String>) {
         }
     }
     var mapRequest by remember {mutableStateOf<StationMapRequest?>(null)}
+    var stationSearchNotice by remember {mutableStateOf("")}
     var historyCall by remember {mutableStateOf<String?>(null)}
     fun stationMenu(call:String):List<ContextMenuItem> {
         fun mapAction(action:String) {
@@ -254,7 +259,7 @@ fun main(args: Array<String>) {
         rows=model.database.rows(account)
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
-        Row(Modifier.fillMaxWidth().background(Panel).padding(12.dp,2.dp),verticalAlignment=Alignment.CenterVertically) {
+        if(!mapFocus) Row(Modifier.fillMaxWidth().background(Panel).padding(if(compact)6.dp else 12.dp,2.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 HelpTextButton("Change your callsign, SSID or APRS-IS passcode.",onClick={settings=true},contentPadding=PaddingValues(0.dp)) {
                     HelpText(if(demo) "Practice · $account" else account.ifBlank {"Set up your station"},color=Accent,fontWeight=FontWeight.Bold)
@@ -263,7 +268,15 @@ fun main(args: Array<String>) {
                 HelpText(connectionLabel(connection,demo),color=Muted,fontSize=12.sp)
             }
             HelpTextButton("Open connection settings",onClick={settings=true}) { HelpText("Connection") }
-            HelpField(UiHelp.field("Find station"),search,{search=it;if(!showStations) saveFlag("display.stations_visible",true)},label={HelpText("Find station")},singleLine=true,modifier=Modifier.width(150.dp),fill=true)
+            HelpField("Search received callsigns. Press Enter to locate a station or request its next APRS-IS position.",search,{search=it;stationSearchNotice="";if(!showStations) saveFlag("display.stations_visible",true)},label={HelpText("Find station")},singleLine=true,modifier=Modifier.width(150.dp).onPreviewKeyEvent {event->
+                if(event.type==KeyEventType.KeyDown && event.key==Key.Enter) {
+                    val call=search.trim().uppercase();kind="all"
+                    val found=stations.firstOrNull {it.callsign.equals(call,true)} ?: stations.filter {it.callsign.contains(call,true)}.singleOrNull()
+                    if(found!=null){selectStation(found.callsign);mapRequest=StationMapRequest(found.callsign,"locate",(mapRequest?.id?:0)+1);stationSearchNotice="Located ${found.callsign}"}
+                    else stationSearchNotice=if(model.requestStation(call))"Waiting for the next position for $call. Receive subscriptions do not transmit a radio query." else "No received position. Connect APRS-IS or your local feed; check its region and filters."
+                    true
+                }else false
+            },fill=true)
             HelpButton(beacon.manualBlocks.joinToString("\n").ifEmpty {UiHelp.action("Beacon now")},onClick={model.transmitBeacon()},enabled=beacon.manualBlocks.isEmpty()) {Icon(AppIcons.Send,null,Modifier.size(16.dp));Spacer(Modifier.width(6.dp));HelpText("Beacon now")}
             Spacer(Modifier.width(10.dp))
             HelpOutlinedButton(UiHelp.action("Settings"),onClick={preferences=true}) {Icon(AppIcons.Settings,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));HelpText("Settings")}
@@ -296,14 +309,15 @@ fun main(args: Array<String>) {
         }
         val tabs=listOf("Enables","Messages","Screen","Map","View","Configure","Clear","Help")
         var tab by remember {mutableStateOf("Enables")}
-        Row(Modifier.fillMaxWidth().background(Panel),verticalAlignment=Alignment.CenterVertically) {
+        if(!mapFocus) Row(Modifier.fillMaxWidth().background(Panel),verticalAlignment=Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                tabs.dropLast(1).forEach { label -> RibbonTab(label,tab==label && expanded){tab=label;if(!expanded) saveFlag("display.ribbon_expanded",true)} }
+                tabs.dropLast(1).forEach { label -> RibbonTab(label,tab==label && expanded){tab=label;ribbonActivity++;if(!expanded) saveFlag("display.ribbon_expanded",true)} }
             }
-            RibbonTab("Help",tab=="Help" && expanded){tab="Help";if(!expanded) saveFlag("display.ribbon_expanded",true)}
+            RibbonTab("Help",tab=="Help" && expanded){tab="Help";ribbonActivity++;if(!expanded) saveFlag("display.ribbon_expanded",true)}
             HelpTextButton("Toggle ribbon commands",onClick={saveFlag("display.ribbon_expanded",!expanded)}){HelpText(if(expanded) "Hide ribbon" else "Show ribbon")}
         }
-        if(expanded) key(tab) {
+        if(stationSearchNotice.isNotBlank()) Row(Modifier.fillMaxWidth().background(Panel)) {HelpText(stationSearchNotice,Modifier.weight(1f).padding(6.dp));HelpTextButton("Dismiss location result",onClick={stationSearchNotice=""}){HelpText("Dismiss")}}
+        if(expanded && !mapFocus) key(tab) {
             Row(Modifier.fillMaxWidth().background(if(MaterialTheme.colors.isLight)Color(0xFFDEECE9) else Color(0xFF203940)).horizontalScroll(rememberScrollState()).padding(horizontal=8.dp,vertical=4.dp)) {
                 when(tab) {
                     "Enables" -> {
@@ -363,7 +377,7 @@ fun main(args: Array<String>) {
                         } }
                     }
                     "Help" -> {
-                        CommandGroup("APRSERJX"){Command("Version "+AppVersion.value){about=true};Command("License"){about=true}}
+                        CommandGroup("APRSERJX"){Command("About · "+AppVersion.value){about=true};Command("License"){about=true}}
                         CommandGroup("Updates"){
                             Command("GitHub"){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.source_url")))}
                             Command("Check for updates",!updateBusy){checkUpdates()}
@@ -393,6 +407,10 @@ fun main(args: Array<String>) {
                         DropdownMenu(expanded=listMenu,onDismissRequest={listMenu=false}) {
                             HelpMenuItem(UiHelp.action("Save as my starting view"),onClick={listMenu=false;val p=java.util.Properties().apply {putAll(model.settings);setProperty("display.search",search);setProperty("display.kind",kind);setProperty("display.sort",sort);setProperty("display.tracking_calls",encodedNames(tracking.toList()))};model.savePreferences(p,model.entities)}) {HelpText("Save as my starting view")}
                             HelpMenuItem(UiHelp.action("Clear filters"),onClick={listMenu=false;search="";kind="all"}) {HelpText("Clear filters")}
+                            listOf("time" to "Received time","path" to "Path","coordinates" to "Coordinates","comment" to "Comment","none" to "None").forEach {(key,label)->
+                                HelpMenuItem("Choose the station list second line",onClick={listMenu=false;model.updateFeature("display.station_secondary",key)}){HelpText("Second line: $label")}
+                            }
+
                         }
                     }
                 }
@@ -409,16 +427,26 @@ fun main(args: Array<String>) {
                 val trackTarget=search.trim().uppercase().takeIf {AprsProtocol.validCallsign(it)} ?: selected
                 if(trackTarget!=null) HelpTextButton("Open a map that waits for the station's next position.",enabled=trackTarget !in tracking && tracking.size<8,onClick={tracking.add(trackTarget)}){HelpText("Track "+trackTarget)}
 
-                LazyColumn(Modifier.weight(1f)) { items(filtered,key={it.callsign}) { station ->
+                val listState=rememberLazyListState()
+                LaunchedEffect(sort,filtered.firstOrNull()?.heardAtMillis) {if(sort=="recent" && model.settings.getProperty("display.recent_auto_scroll","true").toBoolean())listState.scrollToItem(0)}
+                Box(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize().padding(end=12.dp),state=listState) { items(filtered,key={it.callsign}) { station ->
                     ContextMenuArea(items={stationMenu(station.callsign)}) {
-                    Column(Modifier.fillMaxWidth().clickable { selectStation(station.callsign) }.padding(vertical=10.dp)) {
+                    Column(Modifier.fillMaxWidth().clickable { selectStation(station.callsign) }.padding(vertical=if(compact)4.dp else 10.dp)) {
                         HelpText(TacticalPreferences.aliases(model.settings)[station.callsign]?.let {"$it (${station.callsign})"} ?: station.callsign,color=if(selected==station.callsign) Accent else MaterialTheme.colors.onSurface,fontWeight=FontWeight.Bold)
-                        HelpText("%.3f, %.3f".format(station.latitude,station.longitude),fontSize=11.sp,color=Muted)
+                        val subtitle=stationSubtitle(station,model.settings.getProperty("display.station_secondary","time"),metadata[station.callsign]?.path.orEmpty())
+                        if(subtitle.isNotBlank())HelpText(subtitle,fontSize=12.sp,color=Muted,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     } }; Divider(color=Color(0xFF2B3D46))
                 } }
+                VerticalScrollbar(rememberScrollbarAdapter(listState),Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
                 HelpText(if(beacon.enabled) "Beacon position: ${beacon.source.lowercase()}" else "Beaconing off",fontSize=12.sp,color=Accent)
                 HelpText(beaconDetail(beacon.detail),fontSize=11.sp,color=Muted)
-                portStatuses.forEach {p->HelpText("${p.name}: ${p.detail} · RX ${p.received} / TX ${p.transmitted}"+(if(p.dropped>0) " / Dropped ${p.dropped}" else ""),fontSize=11.sp,color=Muted)}
+                if(portStatuses.isNotEmpty()) {
+                    HelpText("Ports: ${portStatuses.count {it.connected}}/${portStatuses.size} connected · RX ${portStatuses.sumOf {it.received}} / TX ${portStatuses.sumOf {it.transmitted}}",fontSize=11.sp,color=Muted)
+                    HelpTextButton("Expand or collapse individual port status lines",onClick={saveFlag("display.port_status_details",!model.settings.getProperty("display.port_status_details","false").toBoolean())}){HelpText(if(model.settings.getProperty("display.port_status_details","false").toBoolean())"Hide port status" else "Show port status")}
+                    if(model.settings.getProperty("display.port_status_details","false").toBoolean())portStatuses.forEach {p->HelpText("${p.name}: ${p.detail} · RX ${p.received} / TX ${p.transmitted}"+(if(p.dropped>0) " / Dropped ${p.dropped}" else ""),fontSize=11.sp,color=Muted)}
+                }
                 beacon.sentAt?.let {HelpText("Last sent "+DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it)),fontSize=11.sp,color=Muted)}
             }
             val own=beacon.position?.takeIf {account.isNotBlank()}?.let {p -> AprsStation(account,p.fix.latitude,p.fix.longitude,
@@ -429,7 +457,7 @@ fun main(args: Array<String>) {
                     if(!showStations) Command("Show stations list"){saveFlag("display.stations_visible",true)}
                     if(!showChat) Command("Show chat bar ("+rows.count {it.unread}+")"){saveFlag("display.chat_visible",true)}
                 }
-                val mapStations = (localStations + filtered + listOfNotNull(stations.firstOrNull { mainFollow && it.callsign==selected })).distinctBy { it.callsign }
+                val mapStations = (localStations + filtered + listOfNotNull(stations.firstOrNull { (mainFollow || mapRequest?.action=="locate") && it.callsign==selected })).distinctBy { it.callsign }
                 if(mainFollow && selected!=null && mapStations.none {it.callsign==selected}) HelpText("Waiting for a position from "+selected)
                 key(mapConfigurationKey(model)) {MapPanel(mapStations,selected,model,beaconCenter,Modifier.weight(1f).fillMaxHeight(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it);openTool("Station") }}
             }
@@ -440,7 +468,7 @@ fun main(args: Array<String>) {
     if(hotgWindowRequest>0) Window(icon=AppIcon.window,title="HOTG · ANSRVR",onCloseRequest={hotgWindowRequest=0},
         state=rememberWindowState(width=580.dp,height=660.dp)) {
         LaunchedEffect(hotgWindowRequest){window.toFront();window.requestFocus()}
-        MaterialTheme(colors=applicationColors(model)){Surface {Column(Modifier.fillMaxSize().padding(16.dp)){
+        ApplicationTheme(model){Surface {Column(Modifier.fillMaxSize().padding(16.dp)){
             if(hotgStatus.isNotEmpty()) HelpText(hotgStatus)
             GroupChatPanel(model,account,rows,"HOTG",::stationMenu,server="ANSRVR",fixedRoom=true){hotgWindowRequest=0}
         }}}
@@ -453,7 +481,7 @@ fun main(args: Array<String>) {
     packetStreams.toList().forEachIndexed {index,stream->key(stream) {
         PacketMonitorWindow(model,stream,offset=(index%8+1)*24) {packetStreams.remove(stream)}
     }}
-    if(portWorkspace) PortWorkspaceWindow(model) {portWorkspace=false}
+    if(portWorkspace) PortWorkspaceWindow(model,onMonitor={port->packetStreams.add(PacketStream(port,"ALL"))}) {portWorkspace=false}
     if(about) AlertDialog(onDismissRequest={about=false},title={HelpText("APRSERJX ${AppVersion.value}")},text={
         Column(Modifier.heightIn(max=500.dp).verticalScroll(rememberScrollState())) {
          updateContent()
@@ -533,7 +561,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     val weather by model.archive.weather.collectAsState()
     var clock by remember {mutableStateOf(System.currentTimeMillis())}
     var chosenAlert by remember {mutableStateOf<WeatherAlert?>(null)}
-    LaunchedEffect(Unit) {while(true) {delay(5000);clock=System.currentTimeMillis()}}
+    LaunchedEffect(Unit) {while(true) {delay(1000);clock=System.currentTimeMillis()}}
     // The timer triggers expiry updates, but newly received packets can be newer
     // than its last tick. Use the current time when recalculating their age.
     val imported by model.imports.content.collectAsState()
@@ -562,7 +590,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
     val scope=rememberCoroutineScope()
     LaunchedEffect(selected,historyRevision) {trail=selected?.let {model.archive.track(it)} ?: emptyList()}
 
-    val startingView=remember {LastMapView.initial(viewSettings)}
+    val startingView=remember {if(!forceFollow && viewSettings===model.settings)model.currentMapView() else LastMapView.initial(viewSettings)}
     val initial=remember {Position(startingView.longitude,startingView.latitude)}
     val initialCamera=remember {CameraPosition(center=if(forceFollow) stations.firstOrNull {it.callsign==selected}?.let {Position(it.longitude,it.latitude)} ?: initial else initial,zoom=startingView.zoom)}
     var labelCamera by remember {mutableStateOf(initialCamera)}
@@ -575,7 +603,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             else->extraPoints.map {it.callsign}
         }
         placeMapLabels(points,eligible.toSet(),selected,labelCamera.center.latitude,labelCamera.center.longitude,labelCamera.zoom,
-            dimensions.width.toDouble()/density,dimensions.height.toDouble()/density,viewSettings.getProperty("tactical.maximum_labels").toInt()) {station->
+            dimensions.width.toDouble()/density,dimensions.height.toDouble()/density,viewSettings.getProperty("tactical.maximum_labels").toInt(),viewSettings.getProperty("display.symbol_pixels","24").toInt()) {station->
             val bitmap=StationSymbols.label(stationLabel(station,viewSettings,weather[station.callsign]))
             bitmap.width to bitmap.height
         }
@@ -603,7 +631,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             onClick={features -> features.firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content?.let {selectPoint(it)}; ClickResult.Consume})
         if(viewSettings.getProperty("display.symbols").toBoolean()) (stations+extraPoints).groupBy {"${it.symbolTable.code}-${it.symbol.code}"}.forEach {(id,group)->key(id) {
             val symbols=rememberGeoJsonSource(GeoJsonData.JsonString(stationJson(group)))
-            SymbolLayer(id="symbol-$id",source=symbols,iconImage=image(StationSymbols.bitmap(group.first().symbolTable,group.first().symbol)),iconAllowOverlap=const(true),
+            SymbolLayer(id="symbol-$id",source=symbols,iconImage=image(StationSymbols.bitmap(group.first().symbolTable,group.first().symbol,viewSettings.getProperty("display.symbol_pixels","24").toInt())),iconAllowOverlap=const(true),
                 onClick={features->features.firstOrNull()?.properties?.get("callsign")?.jsonPrimitive?.content?.let {selectPoint(it)};ClickResult.Consume})
         }}
         labels.forEach {(station,dx,dy)->key("label-${station.callsign}") {
@@ -650,6 +678,8 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             model.viewAreas(viewport,areas)
         }
     }
+    var sourceManager by remember {mutableStateOf(false)}
+    val ownPosition by model.beaconState.collectAsState()
     var mapError by remember {mutableStateOf("")}
     LaunchedEffect(state) {
         if(System.getProperty("aprserj64.probe") == "true") {
@@ -686,7 +716,7 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         val camera=state.cameraPosition
         val width=dimensions.width/density.toDouble();val height=dimensions.height/density.toDouble()
         val (x,y)=mapScreenPoint(location.latitude,location.longitude,camera.center.latitude,camera.center.longitude,camera.zoom,width,height)
-        return hitMapStation(points,labels,x,y,camera.center.latitude,camera.center.longitude,camera.zoom,width,height) {
+        return hitMapStation(points,labels,x,y,camera.center.latitude,camera.center.longitude,camera.zoom,width,height,viewSettings.getProperty("display.symbol_pixels","24").toInt()) {
             StationSymbols.label(stationLabel(it,viewSettings,weather[it.callsign])).let {image->image.width to image.height}
         }
     }
@@ -709,25 +739,29 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
         }
     }) {
         if(simpleMap) RasterStationMap(state,rasterUrl,mapSettings.getProperty("map.tile_size").toInt(),mapSettings.getProperty("map.maximum_zoom").toDouble().toInt(),
-            points,labels,viewSettings.getProperty("display.symbols").toBoolean(),{stationLabel(it,viewSettings,weather[it.callsign])},::selectPoint)
+            points,labels,viewSettings.getProperty("display.symbols").toBoolean(),{stationLabel(it,viewSettings,weather[it.callsign])},::selectPoint,viewSettings.getProperty("display.symbol_pixels","24").toInt())
         else if(software) SoftwareMapImage(state,style,listOf(data,labels,geometry,trail,requestedRaster,localMap,preferencesRevision),
             viewSettings.getProperty("map.minimum_zoom").toDouble(),viewSettings.getProperty("map.maximum_zoom").toDouble(),
             tapped={location -> stationAt(location)?.let {selectPoint(it.callsign)} },layers=layers)
         else MaplibreMap(state=state,interactions=MapInteractions {camera {rotate {enabled=false}; pitch {enabled=false}}},
             cameraConstraints=CameraConstraints {maxPitch=0.0; minZoom=viewSettings.getProperty("map.minimum_zoom").toDouble(); maxZoom=viewSettings.getProperty("map.maximum_zoom").toDouble()},renderOptions=RenderOptions {maximumFps=viewSettings.getProperty("map.maximum_fps").toInt()}, overlay={})
-        Column(Modifier.align(Alignment.TopStart).padding(6.dp).background(Panel.copy(alpha=0.94f)).padding(6.dp)) {
-            Row {
+        MapReadout(camera,viewSettings,ownPosition.position,clock)
+        Column(Modifier.align(Alignment.TopStart).widthIn(max=620.dp).padding(6.dp).background(Panel.copy(alpha=0.94f)).padding(6.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
                 ActionIcon(AppIcons.Add,"Zoom in") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom+1).coerceAtMost(viewSettings.getProperty("map.maximum_zoom").toDouble())))}}
                 ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
                 HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {moveMap(CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
-                HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow station")}
+                HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow")}
                 HelpTextButton(UiHelp.action("Switch map renderer"),onClick={
                     val next=!simpleMap
                     val edited=java.util.Properties().apply {putAll(model.settings);setProperty("map.basic_renderer",next.toString())}
                     if(model.savePreferences(edited,model.entities)) simpleMap=next
                 }) {HelpText(if(simpleMap) "Full map" else "Basic map")}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {showCoordinates=!showCoordinates}
+                HelpTextButton("Choose a saved map source or manage tile caches",onClick={sourceManager=!sourceManager}){HelpText("Sources")}
+                HelpTextButton("Hide other panels and controls, or restore your saved layout",onClick={model.updateFeature("display.map_focus",(!model.settings.getProperty("display.map_focus","false").toBoolean()).toString())}){HelpText(if(model.settings.getProperty("display.map_focus","false").toBoolean())"Restore" else "Focus")}
             }
+            if(sourceManager) MapSourceManager(model){sourceManager=false}
             if(showCoordinates) Column(Modifier.width(400.dp)) {
                 val requests=remember {kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity=1)}
                 Row(verticalAlignment=Alignment.CenterVertically) {
@@ -1035,18 +1069,18 @@ private val stationKinds=listOf("all" to "All stations","weather" to "Weather","
 private val stationSort=listOf("callsign" to "Callsign","recent" to "Most recent","distance" to "Nearest first")
 
 @Composable private fun RibbonTab(label:String,selected:Boolean,onClick:()->Unit) {
-    Column(Modifier.width(96.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Tab(selected=selected,onClick=onClick,modifier=Modifier.height(36.dp)) { Text(label,maxLines=1,color=if(selected) Accent else MaterialTheme.colors.onSurface) }
+    Column(Modifier.width(if(LocalCompact.current)84.dp else 96.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Tab(selected=selected,onClick=onClick,modifier=Modifier.height(if(LocalCompact.current)28.dp else 36.dp)) { Text(label,maxLines=1,color=if(selected) Accent else MaterialTheme.colors.onSurface) }
         Spacer(Modifier.width(40.dp).height(3.dp).background(if(selected) Accent else Color.Transparent))
     }
 }
 
 @Composable private fun CommandGroup(label:String,commands:@Composable RowScope.()->Unit) {
     Column(Modifier.padding(horizontal=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Row(Modifier.height(34.dp),verticalAlignment=Alignment.CenterVertically,content=commands)
+        Row(Modifier.height(if(LocalCompact.current)28.dp else 34.dp),verticalAlignment=Alignment.CenterVertically,content=commands)
         Text(label,color=Muted,fontSize=11.sp)
     }
-    Divider(Modifier.height(48.dp).width(1.dp))
+    Divider(Modifier.height(if(LocalCompact.current)38.dp else 48.dp).width(1.dp))
 }
 
 @Composable private fun Command(label:String,enabled:Boolean=true,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,action:()->Unit) {

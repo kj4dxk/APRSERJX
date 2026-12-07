@@ -32,7 +32,7 @@ private val WorkspaceBackground: Color @Composable get() = MaterialTheme.colors.
 private val WorkspacePanel: Color @Composable get() = MaterialTheme.colors.surface
 private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSurface.copy(alpha = 0.72f)
 
-@Composable fun PortWorkspaceWindow(model: AppModel, dismiss: ()->Unit) {
+@Composable fun PortWorkspaceWindow(model: AppModel,onMonitor:(String)->Unit={}, dismiss: ()->Unit) {
     var draft by remember {mutableStateOf(PortWorkspaceDraft(model.settings,model.ports,model.entities))}
     var selected by remember {mutableStateOf(draft.devices.firstOrNull()?.id)}
     var page by remember {mutableStateOf("Wiring")}
@@ -51,7 +51,7 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
     fun close() {if(draft.dirty) confirm="close" else dismiss()}
     Window(icon=AppIcon.window,onCloseRequest={close()},title="Ports & connections — APRSERJX",
         state=rememberWindowState(placement=WindowPlacement.Maximized,width=1500.dp,height=940.dp)) {
-        MaterialTheme(colors=applicationColors(model)) {
+        ApplicationTheme(model) {
             Surface(Modifier.fillMaxSize()) {Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(24.dp,16.dp),verticalAlignment=Alignment.CenterVertically) {
                     Column {HelpText("Ports & connections",fontSize=25.sp,fontWeight=FontWeight.Bold)
@@ -117,7 +117,7 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
                         Box(Modifier.width(390.dp).fillMaxHeight().background(WorkspacePanel)) {
                             if(port!=null) PortInspector(draft,port,statuses.firstOrNull {it.name==draft.savedName(port.id)},
                                 {selected=draft.duplicate(port)}, {draft.remove(port.id);selected=draft.devices.firstOrNull()?.id;wiring=false},
-                                {wiring=!wiring}, {page="Object routes"},model::queryModem) {
+                                {wiring=!wiring}, {page="Object routes"},model::queryModem,{onMonitor(draft.savedName(port.id)?:port.name)}) {
                                     if(!draft.dirty && draft.matchesBaseline(model.settings,model.ports,model.entities)) {
                                         draft.set(port.id,"enabled",(!port.enabled).toString())
                                         if(draft.issues().isEmpty() && model.savePreferences(draft.values.properties(),draft.objectProperties(),draft.portProperties())) draft.markSaved()
@@ -393,7 +393,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
     }
 }
 
-@Composable private fun PortInspector(draft: PortWorkspaceDraft,port: PortDraft,status: PortStatus?,duplicate: ()->Unit,remove: ()->Unit,wire: ()->Unit,objects: ()->Unit,queryModem: suspend (String)->Boolean,toggleConnection: ()->Unit) {
+@Composable private fun PortInspector(draft: PortWorkspaceDraft,port: PortDraft,status: PortStatus?,duplicate: ()->Unit,remove: ()->Unit,wire: ()->Unit,objects: ()->Unit,queryModem: suspend (String)->Boolean,monitor:()->Unit,toggleConnection: ()->Unit) {
     var rename by remember(port.id) {mutableStateOf(false)}
     var name by remember(port.id) {mutableStateOf(port.name)}
     var delete by remember(port.id) {mutableStateOf(false)}
@@ -403,6 +403,8 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {HelpText(port.name,Modifier.weight(1f),fontSize=21.sp,fontWeight=FontWeight.Bold);HelpTextButton(UiHelp.action("Rename"),onClick={name=port.name;rename=true}) {HelpText("Rename")}}
         ChoiceField("Profile",port.protocol,PortPreferences.protocols) {if(it!=port.protocol) draft.profile(port,it)}
+        HelpTextButton("Show received packets, connection logs and raw input for this port",onClick=monitor){HelpText("Monitor this port")}
+        RouteSwitch("Capture raw input","Record incoming bytes even when no APRS packet can be decoded. Apply to start or stop capture.",port.values["monitor_raw"]=="true") {draft.set(port.id,"monitor_raw",it.toString())}
         if(status!=null) PortDiagnostics(status,queryModem)
         if(port.values["transport"] in PortPreferences.comTransports && port.protocol in PortPreferences.kissProtocols) {
             val preset=PortPreferences.defaults(PortPreferences.PK88)
@@ -469,7 +471,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
         Divider(Modifier.padding(vertical=6.dp))
         HelpTextButton(UiHelp.action(if(advanced) "Hide advanced settings" else "Advanced device settings"),onClick={advanced=!advanced}) {HelpText(if(advanced) "Hide advanced settings" else "Advanced device settings")}
         if(advanced) {
-            PortPreferences.fields.filter {it.key in listOf("provides_nmea","no_gate_me","passall","gate_calls","gate_objects","gate_filter","service_input","service_peers","service_max_clients","service_filter","service_call","agw_user","agw_password","open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms","transmit_per_minute","minimum_transmit_ms","kiss_txdelay","kiss_persistence","kiss_slot","kiss_tail","kiss_duplex")}
+            PortPreferences.fields.filter {it.key in listOf("monitor_raw","provides_nmea","no_gate_me","passall","gate_calls","gate_objects","gate_filter","service_input","service_peers","service_max_clients","service_filter","service_call","agw_user","agw_password","open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms","transmit_per_minute","minimum_transmit_ms","kiss_txdelay","kiss_persistence","kiss_slot","kiss_tail","kiss_duplex")}
                 .filter {port.radio || it.key in listOf("open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms")}
                 .filter {it.key!="provides_nmea" || port.protocol in PortPreferences.nmeaProtocols}
                 .forEach {f->WorkspaceField(f,port.values[f.key].orEmpty()) {draft.set(port.id,f.key,it)}}

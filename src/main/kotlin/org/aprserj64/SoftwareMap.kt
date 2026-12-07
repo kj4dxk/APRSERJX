@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.conflate
+import org.maplibre.compose.camera.CameraPosition
 import androidx.compose.ui.awt.ComposeWindow
 
 import androidx.compose.ui.graphics.ImageBitmap
@@ -58,6 +61,12 @@ internal fun cursorZoomCenter(center:Position,oldZoom:Double,newZoom:Double,dx:D
     return offsetPosition(target,newZoom,-dx,-dy)
 }
 
+internal data class SnapshotPreview(val scale:Float,val dx:Float,val dy:Float)
+internal fun snapshotPreview(frame:CameraPosition,target:CameraPosition,width:Double,height:Double):SnapshotPreview {
+ val point=mapScreenPoint(frame.center.latitude,frame.center.longitude,target.center.latitude,target.center.longitude,target.zoom,width,height)
+ return SnapshotPreview(2.0.pow(target.zoom-frame.zoom).toFloat(),(point.first-width/2).toFloat(),(point.second-height/2).toFloat())
+}
+
 @Composable internal fun SoftwareMapImage(
     state: MapState, style: BaseStyle, revision: Any?, minZoom: Double, maxZoom: Double,
     tapped: (Position) -> Unit = {}, layers: @Composable @MaplibreComposable () -> Unit = {}
@@ -69,6 +78,8 @@ internal fun cursorZoomCenter(center:Position,oldZoom:Double,newZoom:Double,dx:D
     var failure by remember { mutableStateOf("") }
     val density = LocalDensity.current
     val camera = state.cameraPosition
+    var frameCamera by remember {mutableStateOf<CameraPosition?>(null)}
+    val currentRevision=rememberUpdatedState(revision)
     val tap by rememberUpdatedState(tapped)
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().pointerInput(state) {
         detectDragGestures { change, delta ->
@@ -97,17 +108,26 @@ internal fun cursorZoomCenter(center:Position,oldZoom:Double,newZoom:Double,dx:D
         }
     }) {
         val extent = DpSize(maxWidth,maxHeight)
-        LaunchedEffect(snapshotter,extent,camera,revision,density) {
+        LaunchedEffect(snapshotter,extent,density) {
             if(extent.width.value<=0 || extent.height.value<=0) return@LaunchedEffect
-            delay(80)
-            try {
-                image=snapshotter.capture(extent) { cameraPosition=camera; this.density=density }
-                failure=""
-                if(System.getProperty("aprserj64.probe")=="true") println("MAP_SOFTWARE_FRAME ${image?.width}x${image?.height}")
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { failure=e.message ?: "Map image unavailable"; System.err.println(failure) }
+            snapshotFlow {state.cameraPosition to currentRevision.value}.conflate().collect {
+                delay(33)
+                val target=state.cameraPosition
+                try {
+                    val captured=snapshotter.capture(extent) {cameraPosition=target;this.density=density}
+                    image=captured;frameCamera=target;failure=""
+                    if(System.getProperty("aprserj64.probe")=="true")println("MAP_SOFTWARE_FRAME ${captured.width}x${captured.height}")
+                } catch(e:CancellationException){throw e}
+                catch(e:Exception){failure=e.message?:"Map image unavailable"}
+            }
         }
-        image?.let { Image(it,"Station map",Modifier.fillMaxSize()) }
+        image?.let {
+            val preview=frameCamera?.let {frame->snapshotPreview(frame,camera,maxWidth.value.toDouble(),maxHeight.value.toDouble())}
+            Image(it,"Station map",Modifier.fillMaxSize().graphicsLayer {
+                scaleX=preview?.scale?:1f;scaleY=preview?.scale?:1f
+                translationX=(preview?.dx?:0f)*density.density;translationY=(preview?.dy?:0f)*density.density
+            })
+        }
         if(failure.isNotBlank()) HelpText(failure,Modifier.align(androidx.compose.ui.Alignment.BottomStart))
     }
 }

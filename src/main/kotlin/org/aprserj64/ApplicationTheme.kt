@@ -28,3 +28,7 @@ internal fun applicationColors(model: AppModel): Colors {
             background = Color(0xFF0E1B22), surface = Color(0xFF15252D))
     }
 }
+
+@Composable internal fun ApplicationTheme(model:AppModel,content:@Composable ()->Unit) {
+ androidx.compose.material.MaterialTheme(colors=applicationColors(model)){LinuxInterface(model,content)}
+}

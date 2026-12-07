@@ -225,6 +225,20 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 
 | Key | Example default | Meaning / UI label |
 | --- | --- | --- |
+| `display.port_status_details` | `false` | Show full port status lines in the main sidebar |
+| `display.compact` | `true` | Compact controls and station rows |
+| `display.ui_scale` | `1.0` | Interface scale (0.7–1.3) |
+| `display.high_contrast` | `false` | High contrast text |
+| `display.symbol_pixels` | `24` | Station icon size (pixels) |
+| `display.station_secondary` | `"time"` | Station list second line |
+| `display.recent_auto_scroll` | `true` | Keep newest station visible when sorted by recent |
+| `display.ribbon_hide_seconds` | `0` | Auto-hide ribbon after seconds (0: keep open) |
+| `display.map_focus` | `false` | Map focus mode |
+| `display.crosshairs` | `true` | Map center crosshairs |
+| `display.grid_lines` | `false` | Maidenhead grid lines |
+| `display.map_position` | `true` | Show map center coordinates and grid |
+| `display.utc_grid` | `true` | Show UTC and current position grid |
+| `display.custom_map_sources` | `[]` | Named tile sources: name &#124; URL &#124; attribution &#124; attribution link |
 | `display.theme` | `"system"` | Window color theme |
 | `display.units` | `"imperial"` | Display units |
 | `display.search` | `""` | Station search |
@@ -263,6 +277,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `imports.bundled_osm` | `false` | Show bundled Boston map |
 | `imports.osm_file` | `""` | Local OpenStreetMap XML file |
 | `imports.gpx_files` | `[]` | GPX or POS files to display (one per line) |
+| `imports.gpx_enabled` | `true` | Show imported GPX/POS overlays |
 | `imports.maximum_points` | `20000` | Maximum imported points |
 
 ## kiosk

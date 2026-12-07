@@ -61,7 +61,7 @@ internal fun navigationSummary(model:AppModel,station:AprsStation):String {
  var prediction by remember {mutableStateOf(preferences.getProperty("tactical.dead_reckoning").toBoolean())}
  var error by remember {mutableStateOf("")}
  Window(icon=AppIcon.window,onCloseRequest=dismiss,title=call,state=rememberWindowState(width=900.dp,height=700.dp)) {
-  MaterialTheme(colors=applicationColors(model)) {androidx.compose.material.Surface {Column(Modifier.fillMaxSize()) {
+  ApplicationTheme(model) {androidx.compose.material.Surface {Column(Modifier.fillMaxSize()) {
    Row {HelpTextButton(UiHelp.action("View settings"),onClick={editing=!editing}){HelpText("View settings")};HelpText(call,Modifier.padding(12.dp))}
    if(stations.none {it.callsign==call}) HelpText("Waiting for a position from "+call)
    if(editing) {

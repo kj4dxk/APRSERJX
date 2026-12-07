@@ -50,3 +50,18 @@ Use **Save** in Settings. In Ports, edits are a draft until **Apply**. Closing a
 A change rejected because another editor has saved settings should be reloaded and applied again after review. This protects changes made in another open dialog.
 
 Next: [Maps](../operate/maps.md) or [messages](../operate/messages.md).
+
+
+## Compact layout and station-list controls
+
+The station-list options menu (three dots) selects the second line: received UTC
+time, path, coordinates, comment, or none. The visible scrollbar shows the list
+position. With recent sorting, automatic scrolling keeps the newest station at
+the top; disable it in Station display if you prefer to browse older entries.
+
+Search Settings for **compact**, **interface scale**, **high contrast**, **icon
+size**, or **ribbon auto-hide**. These choices are saved in the portable TOML.
+Auto-hide is optional: zero seconds keeps the ribbon open. Selecting a tab starts
+a new timeout. Map focus offers a separate, reversible way to remove side panes
+and controls. About is explicitly labeled in the Help ribbon and available in
+Search.

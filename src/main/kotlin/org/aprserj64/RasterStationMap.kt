@@ -28,7 +28,7 @@ private val tileReaders=Dispatchers.IO.limitedParallelism(4)
 
 /** Draw each tile independently so a missing tile or native map surface cannot hide RF stations. */
 @Composable internal fun RasterStationMap(state:MapState, template:String?, tileSize:Int, maxZoom:Int,
-    stations:List<AprsStation>, labels:List<MapLabel>, symbols:Boolean, labelText:(AprsStation)->String, select:(String)->Unit) {
+    stations:List<AprsStation>, labels:List<MapLabel>, symbols:Boolean, labelText:(AprsStation)->String, select:(String)->Unit,symbolPixels:Int=24) {
     val camera=state.cameraPosition
     val world=512.0*2.0.pow(camera.zoom)
     val center=camera.center
@@ -51,8 +51,10 @@ private val tileReaders=Dispatchers.IO.limitedParallelism(4)
                     add(Triple(Tile(z,Math.floorMod(x,count),y),x*span-left,y*span-top))
         }
         if(template!=null) for(tile in placements.map {it.first}.distinct()) key(template,tile) {
-            DisposableEffect(tile){onDispose {images.remove(tile);failures.remove(tile)}}
+
             LaunchedEffect(tile){
+                if(images.containsKey(tile))return@LaunchedEffect
+                if(images.size>512)images.keys.filter {it !in placements.map {p->p.first}}.take(128).forEach {images.remove(it)}
                 val url=template.replace("{z}",tile.z.toString()).replace("{x}",tile.x.toString()).replace("{y}",tile.y.toString())
                 while(isActive) {
                     try {
@@ -79,7 +81,7 @@ private val tileReaders=Dispatchers.IO.limitedParallelism(4)
             }
         }.pointerInput(visible,labels,density){detectTapGestures {tap->
             hitMapStation(stations,labels,tap.x/density.toDouble(),tap.y/density.toDouble(),
-                center.latitude,center.longitude,camera.zoom,width,height) {
+                center.latitude,center.longitude,camera.zoom,width,height,symbolPixels) {
                 StationSymbols.label(labelText(it)).let {image->image.width to image.height}
             }?.let {select(it.callsign)}
         }}.pointerInput(state,maxZoom){
@@ -102,7 +104,7 @@ private val tileReaders=Dispatchers.IO.limitedParallelism(4)
             }
             placements.forEach {(tile,x,y)->images[tile]?.let {drawAt(it,x,y,span,span)}}
             visible.forEach {(s,p)->
-                if(symbols)drawAt(StationSymbols.bitmap(s.symbolTable,s.symbol),p.x-12.0,p.y-12.0,24.0,24.0)
+                if(symbols)drawAt(StationSymbols.bitmap(s.symbolTable,s.symbol,symbolPixels),p.x-symbolPixels/2.0,p.y-symbolPixels/2.0,symbolPixels.toDouble(),symbolPixels.toDouble())
                 else drawCircle(Color(0xff008577),6*density,p*density)
             }
             labels.forEach {(s,dx,dy)->

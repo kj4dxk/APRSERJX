@@ -222,6 +222,20 @@ route = "is"
 ports = []
 
 [display]
+port_status_details = false
+compact = true
+ui_scale = 1.0
+high_contrast = false
+symbol_pixels = 24
+station_secondary = "time"
+recent_auto_scroll = true
+ribbon_hide_seconds = 0
+map_focus = false
+crosshairs = true
+grid_lines = false
+map_position = true
+utc_grid = true
+custom_map_sources = []
 theme = "system"
 units = "imperial"
 search = ""
@@ -251,6 +265,7 @@ track_points = 1000
 bundled_osm = false
 osm_file = ""
 gpx_files = []
+gpx_enabled = true
 maximum_points = 20000
 
 [kiosk]

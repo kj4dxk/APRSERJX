@@ -35,8 +35,9 @@ private val LocalHelpControl=staticCompositionLocalOf {false}
  fontSize:TextUnit=TextUnit.Unspecified,fontWeight:FontWeight?=null,fontFamily:FontFamily?=null,
  textAlign:TextAlign?=null,maxLines:Int=Int.MAX_VALUE,overflow:TextOverflow=TextOverflow.Clip,
  style:TextStyle=LocalTextStyle.current,help:String=UiHelp.indicator(text)) {
- val render:@Composable ()->Unit={Text(text,color=color,fontSize=fontSize,fontWeight=fontWeight,fontFamily=fontFamily,textAlign=textAlign,maxLines=maxLines,overflow=overflow,style=style)}
- if(LocalHelpControl.current) Text(text,modifier,color=color,fontSize=fontSize,fontWeight=fontWeight,fontFamily=fontFamily,textAlign=textAlign,maxLines=maxLines,overflow=overflow,style=style)
+ val readableColor=if(LocalHighContrast.current && color!=Color.Unspecified && color!=MaterialTheme.colors.primary && color!=MaterialTheme.colors.error)MaterialTheme.colors.onSurface else color
+ val render:@Composable ()->Unit={Text(text,color=readableColor,fontSize=fontSize,fontWeight=fontWeight,fontFamily=fontFamily,textAlign=textAlign,maxLines=maxLines,overflow=overflow,style=style)}
+ if(LocalHelpControl.current) Text(text,modifier,color=readableColor,fontSize=fontSize,fontWeight=fontWeight,fontFamily=fontFamily,textAlign=textAlign,maxLines=maxLines,overflow=overflow,style=style)
  else HelpArea(help,modifier) {androidx.compose.foundation.text.selection.SelectionContainer {render()}}
 }
 

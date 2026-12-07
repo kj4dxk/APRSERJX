@@ -23,7 +23,7 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
                  private val nmea: (GpsReading)->Unit,
                  private val transmitted: (RadioPacket)->Unit = {}, private val weather:(AprsWeather)->Unit = {},
                  private val network: NetworkRoutes = NetworkRoutes(),
-                 private val diagnostic: (String)->Unit = {}) : AutoCloseable {
+                 private val diagnostic: (String)->Unit = {},private val rawInput:(String)->Unit = {}) : AutoCloseable {
     private val scope=CoroutineScope(parent.coroutineContext+SupervisorJob(parent.coroutineContext[Job]))
     val status=MutableStateFlow(PortStatus(config.name,"Opening",connection=config.connection))
     private val writes=Mutex()
@@ -114,7 +114,7 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
     }
     private suspend fun session()=coroutineScope {
         if(config.protocol in PortPreferences.services) {
-            val endpoint=ServicePort(config,this,{value->status.update {it.copy(received=it.received+1)};if(!packet(value))status.update {it.copy(dropped=it.dropped+1)}},::connected,network)
+            val endpoint=ServicePort(config,this,{value->status.update {it.copy(received=it.received+1)};if(!packet(value))status.update {it.copy(dropped=it.dropped+1)}},::connected,network,rawInput)
             service=endpoint;own(endpoint)
             try {endpoint.run()}finally{endpoint.close();service=null};return@coroutineScope
         }
@@ -259,6 +259,7 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
             }
             if(size<0) return
             val bytes=buffer.copyOf(size)
+            if(config.flag("monitor_raw"))rawInput(rawInputText(bytes))
             if(config.protocol=="AGW" || isKiss() && (ready || expected==null))
                 decoder?.receive(bytes)?.forEach {received(it)}
             if(!isKiss() && config.protocol!="AGW" || !ready || expected!=null) bytes.forEach {byte->

@@ -82,3 +82,33 @@ See also: [GPX and tracks](../tools/tracks.md), [weather boundaries](../tools/we
 Choose **Basic map** on the map toolbar. This renderer draws raster tiles, station symbols, and callsign labels independently. It can show heard positions while the tile server is unavailable. Pan by dragging and use the zoom buttons to change scale. Choose **Full map** to return to the layered display. The application remembers the renderer you choose.
 
 If the tile background is still empty, check the selected map source, offline mode, and the download status. A saved area must cover the current location and zoom. For a missing callsign, check the station filters and label settings, then check the port monitor for a packet containing a position.
+
+
+## Named sources, cache exchange and location readouts
+
+Select **Sources** on the map toolbar to save several named tile URLs and switch
+between them. Built-in presets and other saved sources remain available. Each
+source has an attribution and optional attribution link. URLs accept `{z}`, `{x}`
+and `{y}` as well as legacy percent placeholders.
+
+The same panel shows the actual cache folder. Its XYZ exchange works with offline
+PNG/JPEG tiles laid out as `z/x/y.png` or `z/x/y.jpg`. Choose a separate folder and
+Import or Export. Existing files are retained, and configured tile/storage limits
+apply. Select Offline maps to display imported tiles. Native SQLite caches and
+TMS Y numbering require conversion; they are not interchangeable XYZ folders.
+
+Search Settings for **crosshair**, **grid**, **UTC**, **icon size**, or **contrast**.
+The map-center readout can be selected and copied. Grid lines show fields at low
+zoom, squares at medium zoom and subsquares at close zoom. UTC and the current
+station/GPS grid appear together; unavailable current GPS data is identified
+instead of presenting a stale fix as current.
+
+**Focus** hides the main toolbar, ribbon and side panes to maximize the map.
+**Restore** returns to the saved layout. It does not remove configured ports,
+message history or overlays.
+
+A station search followed by Enter locates a received station, independently of
+the current category filter. If no position has arrived, APRSERJX can subscribe
+to that callsign's next APRS-IS position. This is receive-only and sends no RF
+query. A connected local feed may have its own upstream filters; a station cannot
+be shown before a usable position is received.

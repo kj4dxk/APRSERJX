@@ -23,6 +23,12 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     private var client: AprsIsClient? = null
     private var baseFilter=""
     private var trackedCalls=emptySet<String>()
+    private val lookupCalls=linkedSetOf<String>()
+    @Synchronized fun requestStation(call:String):Boolean {
+        if(!AprsProtocol.validCallsign(call))return false
+        lookupCalls.remove(call);lookupCalls.add(call);while(lookupCalls.size>8)lookupCalls.remove(lookupCalls.first())
+        refreshReceiveFilter();return state.value!=AprsConnectionState.STOPPED
+    }
     private var followedCall:String?=null
     private val recentAreas=ViewportSubscriptions()
     @Synchronized internal fun viewAreas(window:Any,areas:List<ReceiveArea>) {
@@ -40,7 +46,7 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     @Synchronized private fun refreshReceiveFilter() {
         val connection=client ?: return
         val contacts=names(settings.getProperty("display.messaged_calls")).filter(AprsProtocol::validCallsign).map {it.substringBefore('-')}.distinct()
-        val calls=contacts.flatMap {listOf(it,it+"-*")}+(trackedCalls+listOfNotNull(followedCall)).filter(AprsProtocol::validCallsign)
+        val calls=contacts.flatMap {listOf(it,it+"-*")}+(trackedCalls+lookupCalls+listOfNotNull(followedCall)).filter(AprsProtocol::validCallsign)
         val desired=if(calls.isEmpty()) baseFilter else baseFilter+" b/"+calls.distinct().joinToString("/")
         if(desired.length<=AprsFilters.MAX_FILTER_LENGTH) {
             connection.receiveFilter.value=recentAreas.compose(desired,AprsFilters.MAX_FILTER_LENGTH)
@@ -61,6 +67,7 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     val settings = store.values
     @Volatile private var lastMapView: LastMapView? = null
     private var mapViewShutdownHook: Thread? = null
+    internal fun currentMapView()=lastMapView ?: LastMapView.initial(settings)
     @Synchronized internal fun recordMapView(latitude: Double, longitude: Double, zoom: Double) {
         if(!latitude.isFinite() || latitude !in -90.0..90.0 || !longitude.isFinite() || !zoom.isFinite()) return
         val wrapped=if(longitude in -180.0..180.0) longitude else ((longitude+180)%360+360)%360-180
@@ -322,13 +329,13 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     }
     private fun recordTraffic(port:String,direction:String,line:String) {
         val packet=line.trimEnd('\r','\n');monitor.record(port,direction,packet)
-        if(direction=="LOG") return
+        if(direction in setOf("LOG","RAW")) return
         if(direction=="RX" || port=="APRS-IS")scope.launch {radio?.publishServices(port,packet)}
         automation.observe(direction,packet)
         groups.observe(account.value,direction,packet)
         if(direction=="RX" || port=="APRS-IS") archive.offer(packet,received=direction=="RX" && !demo.value)
         if(direction=="RX") {
-            val rf=ports.any {it.getProperty("name")==port && it.getProperty("protocol") !in PortPreferences.services && it.getProperty("protocol") !in listOf("NMEA","Weather")}
+            val rf=ports.any {it.getProperty("name")==port && it.getProperty("protocol") !in PortPreferences.services && it.getProperty("protocol") !in PortPreferences.gpsProtocols && it.getProperty("protocol")!="Weather"}
             views.receive(port,packet,rf=rf);legacyWeather.offer(packet)
             if(rf || port=="APRS-IS")tactical.offer(port,packet,beaconState.value.position?.takeIf {it.current}?.fix)
             queries.receive(port,packet)

@@ -1,3 +1,17 @@
+2026.12.06.1920
+
+- Add configurable station-list second lines (time, path, coordinates, comment), a visible scrollbar and automatic scrolling to the newest station. Compact rows and controls, interface scale, high-contrast text, icon size and optional ribbon auto-hide are saved in TOML.
+- Add map focus/restore controls, center crosshairs, Maidenhead grid lines, coordinate/grid readouts and UTC/current-position grid status.
+- Save and switch multiple named custom tile sources without replacing the built-in presets. Show the cache location and import/export standard XYZ PNG/JPEG offline tiles while preserving existing files and enforcing configured limits.
+- Make station searches locate known callsigns and request the next APRS-IS position for unknown calls without transmitting a radio query. Display filters remain distinct from output routing rules.
+- Prevent valid receive bursts from being discarded when map/log processing is slower than the TCP stream. Publish received positions before considering output routes, including packets arriving during port startup.
+- Keep the current map location/zoom when changing sources or map appearance.
+- Add a monitor entry on each port and optional raw receive-byte capture alongside received packets and startup/error logs. Tests cover overlaid digipeater positions over KISS, AGW and text with transmit routes disabled.
+- Smooth snapshot panning with a camera-aligned preview while the next frame renders. Serialize and coalesce snapshots, and retain recently visited raster tiles instead of discarding them at viewport edges.
+- Update the shared core for padded AX.25/KISS frames, TinyTrack reports with trailing comments, strict Ultimeter fields, portable tile ordering and preserved message history.
+- Retain the FireNet/Apply, own-position, GPSD, weather-format, hidden-file import, POS visibility, last-map persistence and byte-safe APRS-core fixes.
+- Physical radio/Bluetooth devices and upstream feed availability still need their owners' checks.
+
 2026.12.06.1413
 
 - Repair conversion from IS-Server to APRS-IS feed: retain login and filter, enable Apply immediately, and keep connection changes in the draft until Apply.

@@ -105,7 +105,7 @@ private fun sizeText(bytes:Long):String=when {
     val bounds=remember {windowBounds(940,740)}
     Window(icon=AppIcon.window,title="Choose offline map area",onCloseRequest=close,state=rememberWindowState(
         position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)){
-        MaterialTheme(colors=applicationColors(model)){Surface {Column(Modifier.fillMaxSize().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        ApplicationTheme(model){Surface {Column(Modifier.fillMaxSize().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
             LinuxMapHost(window){
                 val software=SoftwareMap.current
                 val state=rememberMapState(baseStyle=style,initialCameraPosition=initial ?: CameraPosition(
