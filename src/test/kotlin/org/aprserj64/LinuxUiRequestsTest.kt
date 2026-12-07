@@ -58,6 +58,25 @@ class LinuxUiRequestsTest {
   assertFails {NamedMapSource.parse("No slots | https://tiles.example/x.png")}
   assertFails {NamedMapSource.parse("File | file:///tmp/{z}/{x}/{y}.png")}
  }
+ @Test fun builtInPresetsRestoreTileGeometryAndCreditsWithoutLosingEditedPresets() {
+  val p=SettingsStore(Files.createTempDirectory("map-preset-credit")).values
+  p.setProperty("map.project_preset_url","https://project.example/{z}/{x}/{y}.png")
+  p.setProperty("map.osm_preset_url","https://osm.example/{z}/{x}/{y}.png")
+  p.setProperty("map.tile_size","512");p.setProperty("map.maximum_zoom","24")
+  p.setProperty("map.attribution","Other credit");p.setProperty("map.attribution_url","https://other.example/")
+  p.setProperty("map.overlay_enabled","true");p.setProperty("map.underlay_enabled","true")
+  val endpoint=p.getProperty("endpoint")
+  for((label,key,maximum) in listOf(Triple("pdeffenb","project_preset_url","18"),Triple("OpenStreetMap","osm_preset_url","19"))) {
+   val selected=selectedBuiltinMapSource(p,label,key)
+   assertEquals(p.getProperty("map.$key"),selected.getProperty("map.tile_url"))
+   assertEquals(ServicePreferences.defaultText("map.attribution"),selected.getProperty("map.attribution"))
+   assertEquals(ServicePreferences.defaultText("map.attribution_url"),selected.getProperty("map.attribution_url"))
+   assertEquals("256",selected.getProperty("map.tile_size"));assertEquals(maximum,selected.getProperty("map.maximum_zoom"))
+   assertEquals("false",selected.getProperty("map.overlay_enabled"));assertEquals("false",selected.getProperty("map.underlay_enabled"))
+   assertEquals(endpoint,selected.getProperty("endpoint"))
+   assertEquals(p.getProperty("map.project_preset_url"),selected.getProperty("map.project_preset_url"))
+  }
+ }
  @Test fun standardXyzCacheExchangePreservesExistingTilesAndIgnoresBadPaths() {
   val home=Files.createTempDirectory("xyz-cache");val input=home.resolve("input");val cache=home.resolve("cache");val output=home.resolve("output")
   Files.createDirectories(input.resolve("2/1"))

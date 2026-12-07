@@ -1,5 +1,6 @@
-2026.12.06.2334
+2026.12.06.2358
 
+- Keep the OpenStreetMap credit and attribution link when switching built-in providers. Restore their 256-pixel tile geometry and preset zoom limits while retaining edited preset URLs and unrelated preferences.
 - Consume APRSERJui for the desktop ribbon, sidebar frame and scrollable forms; APRSERJ64 consumes the same implementation.
 - Dock Sources in the right sidebar beside the map, sharing space with Messages. Preserve the previous Messages visibility, keep Close visible and scroll source/cache controls within the sidebar. Tracking windows use the same docked layout.
 - Latest APRSERJ64 parity: restore matching ribbon dimensions; add operator discovery and presence, unified message inbox/group controls, searchable full-feed archive and archived-station map controls. Shared core updated to b4c3b07 with Mic-E messaging capability, including TinyTrack NMEA comments, Ultimeter validation, AX.25 boundary padding and conversation-history fixes.

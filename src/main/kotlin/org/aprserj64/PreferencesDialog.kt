@@ -61,15 +61,8 @@ import kotlinx.serialization.json.*
                         Row {
                             listOf("pdeffenb" to "project_preset_url", "OpenStreetMap" to "osm_preset_url").forEach { (name, key) ->
                                 HelpOutlinedButton("Select $name tiles, then Save to apply. Keeps your other service settings.", onClick={
-                                    values["map.source_name"]=name
-                                    values["map.tile_url"]=values["map.$key"].orEmpty()
-                                    values["map.tile_size"]="256"
-                                    values["map.minimum_zoom"]="0"
-                                    values["map.maximum_zoom"]=if(name=="OpenStreetMap") "19" else "18"
-                                    values["map.initial_zoom"]=(values["map.initial_zoom"]?.toDoubleOrNull() ?: 12.0).coerceIn(0.0,18.0).toString()
-                                    values["map.online_enabled"]="true"
-                                    values["map.overlay_enabled"]="false"
-                                    values["map.underlay_enabled"]="false"
+                                    val draft=Properties().apply {values.forEach {(key,value)->setProperty(key,value)}}
+                                    selectedBuiltinMapSource(draft,name,key).forEach {(key,value)->values[key.toString()]=value.toString()}
                                 }) {HelpText(name)}
                             }
                         }

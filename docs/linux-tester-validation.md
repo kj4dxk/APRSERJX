@@ -1,6 +1,6 @@
 # Linux tester validation — December 6, 2026
 
-Candidate: `2026.12.06.2334`. Platform: permanent Kubuntu 26.04.1,
+Candidate: `2026.12.06.2358`. Platform: permanent Kubuntu 26.04.1,
 Plasma X11, Java 25. Scope is Linux only. Tester follow-ups are sent separately after publication.
 
 ## Reception and routing

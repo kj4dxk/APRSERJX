@@ -37,6 +37,15 @@ internal fun selectedMapSource(p:Properties,source:NamedMapSource)=Properties().
  setProperty("map.attribution_url",source.attributionUrl.ifBlank {URI(uri.scheme,null,uri.host,uri.port,"/",null,null).toString()})
 }
 
+internal fun selectedBuiltinMapSource(p:Properties,label:String,key:String)=selectedMapSource(p,
+ NamedMapSource(label,p.getProperty("map.$key"),ServicePreferences.defaultText("map.attribution"),ServicePreferences.defaultText("map.attribution_url"))).apply {
+ setProperty("map.tile_size","256");setProperty("map.minimum_zoom","0")
+ val maximum=if(key=="osm_preset_url") 19 else 18
+ setProperty("map.maximum_zoom",maximum.toString())
+ setProperty("map.initial_zoom",getProperty("map.initial_zoom").toDouble().coerceIn(0.0,maximum.toDouble()).toString())
+ setProperty("map.overlay_enabled","false");setProperty("map.underlay_enabled","false")
+}
+
 /** Standard XYZ interchange is deliberately separate from native database caches and TMS Y numbering. */
 internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximumBytes:Long=Long.MAX_VALUE):Int {
  require(Files.isDirectory(if(export)cache else folder)){"Source folder does not exist"}
@@ -73,7 +82,7 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
  SidebarPanel("Sources",modifier,onClose=dismiss) {
   ScrollableForm(Modifier.fillMaxWidth().weight(1f)) {
   HelpText("Current source: "+model.settings.getProperty("map.source_name"))
-  FlowRow {for((label,key) in listOf("pdeffenb" to "project_preset_url","OpenStreetMap" to "osm_preset_url"))HelpTextButton("Select the saved $label preset",onClick={model.savePreferences(selectedMapSource(model.settings,NamedMapSource(label,model.settings.getProperty("map.$key"),label)),model.entities)}){HelpText(label)}}
+  FlowRow {for((label,key) in listOf("pdeffenb" to "project_preset_url","OpenStreetMap" to "osm_preset_url"))HelpTextButton("Select the saved $label preset",onClick={model.savePreferences(selectedBuiltinMapSource(model.settings,label,key),model.entities)}){HelpText(label)}}
   HelpText("Saved custom sources")
   sources.forEach {source->FlowRow {
    HelpTextButton("Use this source without replacing the other saved sources",onClick={model.savePreferences(selectedMapSource(model.settings,source),model.entities)}){HelpText(source.name)}
