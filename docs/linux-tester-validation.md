@@ -1,6 +1,6 @@
 # Linux tester validation — December 6, 2026
 
-Candidate: `2026.12.06.1920`. Platform: permanent Kubuntu 26.04.1,
+Candidate: `2026.12.06.2317`. Platform: permanent Kubuntu 26.04.1,
 Plasma X11, Java 25. Scope is Linux only. Tester follow-ups are sent separately after publication.
 
 ## Reception and routing
@@ -67,3 +67,24 @@ Four optional public-network/radio-bench checks are skipped in the normal suite.
 Regression tests send no RF, beacons or tester messages. Release packages are
 also gated by Debian/Ubuntu installation and OpenSUSE RPM/native-library checks
 in GitHub Actions.
+
+## Latest Windows UI and shared-core alignment
+
+Ribbon tabs and command groups use the latest APRSERJ64 dimensions and styling.
+Operator discovery, unified message inbox/group controls, operator presence,
+full-feed archive storage and archived-station map selection are ported to Linux.
+The shared core combines current main with Mic-E messaging-capability support;
+newer route selection and portable tile ordering are retained. Real pdeffenb and
+OpenStreetMap tile requests both returned valid PNG images from Kubuntu.
+
+The integrated build passed 172 desktop and 99 shared-core tests (five optional
+checks skipped in the initial run). A saved 11,098-packet APRS-IS capture was
+processed successfully: 11,046 positions, 1,734 weather observations and 232
+telemetry observations. Real map source switching retained the map center;
+Basic and Full modes rendered inside the map panel. The Sources panel is bounded
+by available map height, with a persistent Close header and scrollable controls.
+
+Final Kubuntu run: 174 desktop and 99 core tests passed; three hardware/public
+transmit checks skipped. The real-feed replay and actual tile adapter test passed.
+Onscreen Sources checks confirmed a bounded panel, fixed Close header and access
+to the lower fields by scrolling.

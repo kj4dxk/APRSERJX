@@ -47,6 +47,39 @@ class MobileRadioIntegrationTest {
             result
         }
 
+    @Test fun voyagerMicEReachesStationListWithSameBaseCall(): Unit = runBlocking {
+        val home=Files.createTempDirectory("aprserj64-voyager-").also(PortableHome::prepare)
+        listener().use {rf->
+            val settings=SettingsStore(home)
+            settings.values.putAll(mapOf("callsign" to "SV1UY-1","autoConnect" to "false","beacon.enabled" to "false"))
+            settings.ports=listOf(port("Voyager",rf).apply {setProperty("transmit","false")})
+            settings.save()
+            AppModel(home).use {app->accept(rf).use {modem->
+                val packet=RadioPacket("SV1UY-2","S7UV00",listOf("WIDE2-2"),"'3K l  K\\]  (92)")
+                modem.send(Kiss.command(0,0,byteArrayOf(1,2,3)))
+                await {app.monitor.entries.value.any {it.direction=="LOG" && it.packet.contains("01 02 03")}}
+                val id=RadioPacket("SV1UY-2","ID",emptyList(),"SV1UY/R")
+                modem.send(Kiss.encode(id,0))
+                await {app.monitor.entries.value.any {it.packet==id.line() && it.description?.contains("no position")==true}}
+                assertTrue(app.stations.value.none {it.callsign==packet.source})
+                modem.send(Kiss.command(0,0,Ax25Ui.encode(packet)+byteArrayOf(13,10,0)))
+                await {app.stations.value.any {it.callsign==packet.source}}
+                modem.send(Kiss.encode(id,0))
+                await {app.monitor.entries.value.count {it.packet==id.line()}==2}
+                assertTrue(app.monitor.entries.value.any {it.packet==packet.line() && it.description?.startsWith("Mic-E position ·")==true && !it.invalid})
+                val station=app.stations.value.first {it.callsign==packet.source}
+                assertEquals(37+56/60.0,station.latitude,0.00001)
+                assertEquals(23+47.04/60.0,station.longitude,0.00001)
+                val other=RadioPacket("SV1BYK-3","APMI06",listOf("WIDE2-2"),"@061900z3800.75N/02342.05EyEcholink 431.025")
+                modem.send(Kiss.encode(other,0))
+                await {app.stations.value.any {it.callsign==other.source}}
+                val echolink=app.stations.value.first {it.callsign==other.source}
+                assertEquals(38+0.75/60,echolink.latitude,0.00001)
+                assertEquals(23+42.05/60,echolink.longitude,0.00001)
+            }}
+        }
+    }
+
     @Test fun fixedPositionNeedsConfirmationAndEditsKeepUnchangedPortsOpen(): Unit = runBlocking {
         val home=Files.createTempDirectory("aprserj64-confirm-").also(PortableHome::prepare)
         listener().use {original->listener().use {replacement->listener().use {second->

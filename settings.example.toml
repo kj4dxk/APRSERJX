@@ -18,7 +18,7 @@ longitude = -81.242932
 source_name = "pdeffenb"
 project_preset_hidpi_url = "http://pdeffenb.homeip.net:82/raster/light/{z}/{x}/{y}@2x.png"
 tile_url = "http://pdeffenb.homeip.net:82/raster/light/{z}/{x}/{y}.png"
-attribution = "© OpenStreetMap contributors"
+attribution = "Â© OpenStreetMap contributors"
 attribution_url = "https://www.openstreetmap.org/copyright"
 tile_size = 256
 minimum_zoom = 0
@@ -45,62 +45,62 @@ monitor_url = "http://pdeffenb.homeip.net:82/monitor.html"
 source_url = "https://github.com/kj4dxk/APRSERJX"
 
 [[aprs.servers]]
-name = "Main aprs2.net rotate — rotate.aprs2.net"
+name = "Main aprs2.net rotate â€” rotate.aprs2.net"
 host = "rotate.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "North America — noam.aprs2.net"
+name = "North America â€” noam.aprs2.net"
 host = "noam.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Europe — euro.aprs2.net"
+name = "Europe â€” euro.aprs2.net"
 host = "euro.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Asia — asia.aprs2.net"
+name = "Asia â€” asia.aprs2.net"
 host = "asia.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Australia and New Zealand — aunz.aprs2.net"
+name = "Australia and New Zealand â€” aunz.aprs2.net"
 host = "aunz.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "South America — soam.aprs2.net"
+name = "South America â€” soam.aprs2.net"
 host = "soam.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Core — rotate.aprs.net"
+name = "Core â€” rotate.aprs.net"
 host = "rotate.aprs.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Germany — germany.aprs2.net"
+name = "Germany â€” germany.aprs2.net"
 host = "germany.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Japan — japan.aprs2.net"
+name = "Japan â€” japan.aprs2.net"
 host = "japan.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Nordic countries — nordic.aprs2.net"
+name = "Nordic countries â€” nordic.aprs2.net"
 host = "nordic.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "Switzerland — swiss.aprs2.net"
+name = "Switzerland â€” swiss.aprs2.net"
 host = "swiss.aprs2.net"
 port = 14580
 
 [[aprs.servers]]
-name = "China — china.aprs2.net"
+name = "China â€” china.aprs2.net"
 host = "china.aprs2.net"
 port = 14580
 
@@ -133,6 +133,7 @@ compressed = false
 course_speed = true
 altitude = true
 precision = 0
+operator_present = true
 messaging = true
 include_reason = false
 status_tag = ""
@@ -281,6 +282,8 @@ shapefiles = []
 code_field = "UGC"
 
 [logging]
+full_feed_mode = "callsign default"
+full_feed_endpoint = "rotate.aprs.net:10152"
 csv = false
 gpx = true
 calls = []

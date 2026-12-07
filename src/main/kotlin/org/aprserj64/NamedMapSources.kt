@@ -61,15 +61,16 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
  return copied
 }
 
-@Composable internal fun MapSourceManager(model:AppModel,dismiss:()->Unit) {
+@Composable internal fun MapSourceManager(model:AppModel,modifier:Modifier=Modifier,dismiss:()->Unit) {
  val revision by model.settingsRevision.collectAsState();val scope=rememberCoroutineScope()
  val sources=remember(revision){namedMapSources(model.settings)}
  var name by remember {mutableStateOf("")};var url by remember {mutableStateOf("")};var credit by remember {mutableStateOf("")}
  var creditUrl by remember {mutableStateOf("")}
  var folder by remember {mutableStateOf("")};var notice by remember {mutableStateOf("")};var busy by remember {mutableStateOf(false)}
  val cache=model.directory.resolve("cache/offline/"+tileSourceKey(model.settings.getProperty("map.tile_url")))
- Surface(elevation=6.dp) {Column(Modifier.widthIn(max=640.dp).heightIn(max=440.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {
+ Surface(modifier,elevation=6.dp) {Column(Modifier.widthIn(max=640.dp).heightIn(max=440.dp).padding(12.dp)) {
   Row {HelpText("Map sources & cache",Modifier.weight(1f));HelpTextButton("Return to map",onClick=dismiss){HelpText("Close")}}
+  ScrollableForm(Modifier.fillMaxWidth().weight(1f,fill=false)) {
   HelpText("Current source: "+model.settings.getProperty("map.source_name"))
   Row {for((label,key) in listOf("pdeffenb" to "project_preset_url","OpenStreetMap" to "osm_preset_url"))HelpTextButton("Select the saved $label preset",onClick={model.savePreferences(selectedMapSource(model.settings,NamedMapSource(label,model.settings.getProperty("map.$key"),label)),model.entities)}){HelpText(label)}}
   HelpText("Saved custom sources")
@@ -97,5 +98,6 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
    notice=result.fold({"$it tiles ${if(export)"exported" else "imported"}; existing files preserved"},{it.message?:"Tile exchange failed"});busy=false
   }}){HelpText(if(export)"Export XYZ" else "Import XYZ")}}
   if(notice.isNotBlank())HelpText(notice)
+  }
  }}
 }

@@ -19,18 +19,18 @@ Tables containing records (server presets, ports and objects) are explained sepa
 
 Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entries.
 
-- `name = "Main aprs2.net rotate — rotate.aprs2.net"`; `host = "rotate.aprs2.net"`; `port = 14580`
-- `name = "North America — noam.aprs2.net"`; `host = "noam.aprs2.net"`; `port = 14580`
-- `name = "Europe — euro.aprs2.net"`; `host = "euro.aprs2.net"`; `port = 14580`
-- `name = "Asia — asia.aprs2.net"`; `host = "asia.aprs2.net"`; `port = 14580`
-- `name = "Australia and New Zealand — aunz.aprs2.net"`; `host = "aunz.aprs2.net"`; `port = 14580`
-- `name = "South America — soam.aprs2.net"`; `host = "soam.aprs2.net"`; `port = 14580`
-- `name = "Core — rotate.aprs.net"`; `host = "rotate.aprs.net"`; `port = 14580`
-- `name = "Germany — germany.aprs2.net"`; `host = "germany.aprs2.net"`; `port = 14580`
-- `name = "Japan — japan.aprs2.net"`; `host = "japan.aprs2.net"`; `port = 14580`
-- `name = "Nordic countries — nordic.aprs2.net"`; `host = "nordic.aprs2.net"`; `port = 14580`
-- `name = "Switzerland — swiss.aprs2.net"`; `host = "swiss.aprs2.net"`; `port = 14580`
-- `name = "China — china.aprs2.net"`; `host = "china.aprs2.net"`; `port = 14580`
+- `name = "Main aprs2.net rotate â€” rotate.aprs2.net"`; `host = "rotate.aprs2.net"`; `port = 14580`
+- `name = "North America â€” noam.aprs2.net"`; `host = "noam.aprs2.net"`; `port = 14580`
+- `name = "Europe â€” euro.aprs2.net"`; `host = "euro.aprs2.net"`; `port = 14580`
+- `name = "Asia â€” asia.aprs2.net"`; `host = "asia.aprs2.net"`; `port = 14580`
+- `name = "Australia and New Zealand â€” aunz.aprs2.net"`; `host = "aunz.aprs2.net"`; `port = 14580`
+- `name = "South America â€” soam.aprs2.net"`; `host = "soam.aprs2.net"`; `port = 14580`
+- `name = "Core â€” rotate.aprs.net"`; `host = "rotate.aprs.net"`; `port = 14580`
+- `name = "Germany â€” germany.aprs2.net"`; `host = "germany.aprs2.net"`; `port = 14580`
+- `name = "Japan â€” japan.aprs2.net"`; `host = "japan.aprs2.net"`; `port = 14580`
+- `name = "Nordic countries â€” nordic.aprs2.net"`; `host = "nordic.aprs2.net"`; `port = 14580`
+- `name = "Switzerland â€” swiss.aprs2.net"`; `host = "swiss.aprs2.net"`; `port = 14580`
+- `name = "China â€” china.aprs2.net"`; `host = "china.aprs2.net"`; `port = 14580`
 
 ## map
 
@@ -45,7 +45,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `map.source_name` | `"pdeffenb"` | source name |
 | `map.project_preset_hidpi_url` | `"http://pdeffenb.homeip.net:82/raster/light/{z}/{x}/{y}@2x.png"` | project preset hidpi url |
 | `map.tile_url` | `"http://pdeffenb.homeip.net:82/raster/light/{z}/{x}/{y}.png"` | tile url |
-| `map.attribution` | `"© OpenStreetMap contributors"` | attribution |
+| `map.attribution` | `"Â© OpenStreetMap contributors"` | attribution |
 | `map.attribution_url` | `"https://www.openstreetmap.org/copyright"` | attribution url |
 | `map.tile_size` | `256` | tile size |
 | `map.minimum_zoom` | `0` | minimum zoom |
@@ -106,6 +106,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `beacon.course_speed` | `true` | Include course / speed |
 | `beacon.altitude` | `true` | Include altitude |
 | `beacon.precision` | `0` | Precision (0, 1, 2, 4; ambiguity -1 to -4) |
+| `beacon.operator_present` | `true` | Advertise operator presence on my position beacons |
 | `beacon.messaging` | `true` | Advertise messaging capability |
 | `beacon.include_reason` | `false` | Include transmission reason |
 | `beacon.status_tag` | `""` | Mic-E status tag |
@@ -302,9 +303,11 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 
 | Key | Example default | Meaning / UI label |
 | --- | --- | --- |
+| `logging.full_feed_mode` | `"callsign default"` | Record the full APRS-IS feed to SQLite |
+| `logging.full_feed_endpoint` | `"rotate.aprs.net:10152"` | Full-feed server and port |
 | `logging.csv` | `false` | Automatically log tracks to CSV |
 | `logging.gpx` | `true` | Automatically log tracks to GPX |
-| `logging.calls` | `[]` | Stations to log (empty: all received positions) |
+| `logging.calls` | `[]` | Stations to log (empty: own callsign only; *: all stations) |
 | `logging.retention_days` | `30` | Automatic track file retention (days) |
 
 ## messaging

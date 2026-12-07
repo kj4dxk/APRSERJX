@@ -39,6 +39,7 @@ nav:
       - Weather: tools/weather.md
       - Telemetry: tools/telemetry.md
       - Tracks and GPX: tools/tracks.md
+      - Full-feed archive: full-feed-archive.md
       - Satellites and GPS sky: tools/satellites.md
       - Digital-mode imports: tools/digital.md
   - Reference:
