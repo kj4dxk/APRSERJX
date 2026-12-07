@@ -30,5 +30,5 @@ internal fun applicationColors(model: AppModel): Colors {
 }
 
 @Composable internal fun ApplicationTheme(model:AppModel,content:@Composable ()->Unit) {
- androidx.compose.material.MaterialTheme(colors=applicationColors(model)){LinuxInterface(model,content)}
+ androidx.compose.material.MaterialTheme(colors=applicationColors(model)){LinuxInterface(model){androidx.compose.runtime.CompositionLocalProvider(org.aprserjui.LocalHintDelayMillis provides 5000,content=content)}}
 }

@@ -51,6 +51,7 @@ internal fun navigationSummary(model:AppModel,station:AprsStation):String {
 @Composable fun TrackingWindow(model:AppModel,call:String,stationMenu:(String)->List<androidx.compose.foundation.ContextMenuItem> = {emptyList()},dismiss:()->Unit) {
  val revision by model.settingsRevision.collectAsState()
  var editing by remember {mutableStateOf(false)}
+ var sources by remember {mutableStateOf(false)}
  val preferences=remember(call,revision) {ViewOverrides.settings(model,call)}
  val age=preferences.getProperty("display.maximum_age_minutes").toLong()
  val stations by remember(model,age){model.stationsForAge(age)}.collectAsState(emptyList())
@@ -79,7 +80,10 @@ internal fun navigationSummary(model:AppModel,station:AprsStation):String {
    }
    LinuxMapHost(window) {
     val visible=stations.filter {it.callsign==call || it.callsign.contains(preferences.getProperty("display.search"),true) && stationKind(it,preferences.getProperty("display.kind"),model.views.stations.value,model.archive.objects.value)}
-    key(mapConfigurationKey(model,preferences)) {MapPanel(visible,call,model,null,Modifier.weight(1f).fillMaxWidth(),forceFollow=true,viewSettings=preferences,stationMenu=stationMenu) {}}
+    Row(Modifier.weight(1f).fillMaxWidth()) {
+     key(mapConfigurationKey(model,preferences)) {MapPanel(visible,call,model,null,Modifier.weight(1f).fillMaxHeight(),forceFollow=true,viewSettings=preferences,stationMenu=stationMenu,openSources={sources=!sources}) {}}
+     if(sources) MapSourceManager(model,Modifier.width(350.dp).fillMaxHeight()){sources=false}
+    }
    }
   }}}
  }

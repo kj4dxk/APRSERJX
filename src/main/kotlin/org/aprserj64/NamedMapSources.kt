@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.*
 import androidx.compose.runtime.*
+import org.aprserjui.SidebarPanel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
@@ -61,6 +62,7 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
  return copied
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun MapSourceManager(model:AppModel,modifier:Modifier=Modifier,dismiss:()->Unit) {
  val revision by model.settingsRevision.collectAsState();val scope=rememberCoroutineScope()
  val sources=remember(revision){namedMapSources(model.settings)}
@@ -68,13 +70,12 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
  var creditUrl by remember {mutableStateOf("")}
  var folder by remember {mutableStateOf("")};var notice by remember {mutableStateOf("")};var busy by remember {mutableStateOf(false)}
  val cache=model.directory.resolve("cache/offline/"+tileSourceKey(model.settings.getProperty("map.tile_url")))
- Surface(modifier,elevation=6.dp) {Column(Modifier.widthIn(max=640.dp).heightIn(max=440.dp).padding(12.dp)) {
-  Row {HelpText("Map sources & cache",Modifier.weight(1f));HelpTextButton("Return to map",onClick=dismiss){HelpText("Close")}}
-  ScrollableForm(Modifier.fillMaxWidth().weight(1f,fill=false)) {
+ SidebarPanel("Sources",modifier,onClose=dismiss) {
+  ScrollableForm(Modifier.fillMaxWidth().weight(1f)) {
   HelpText("Current source: "+model.settings.getProperty("map.source_name"))
-  Row {for((label,key) in listOf("pdeffenb" to "project_preset_url","OpenStreetMap" to "osm_preset_url"))HelpTextButton("Select the saved $label preset",onClick={model.savePreferences(selectedMapSource(model.settings,NamedMapSource(label,model.settings.getProperty("map.$key"),label)),model.entities)}){HelpText(label)}}
+  FlowRow {for((label,key) in listOf("pdeffenb" to "project_preset_url","OpenStreetMap" to "osm_preset_url"))HelpTextButton("Select the saved $label preset",onClick={model.savePreferences(selectedMapSource(model.settings,NamedMapSource(label,model.settings.getProperty("map.$key"),label)),model.entities)}){HelpText(label)}}
   HelpText("Saved custom sources")
-  sources.forEach {source->Row {
+  sources.forEach {source->FlowRow {
    HelpTextButton("Use this source without replacing the other saved sources",onClick={model.savePreferences(selectedMapSource(model.settings,source),model.entities)}){HelpText(source.name)}
    HelpTextButton("Load this source into the editor",onClick={name=source.name;url=source.url;credit=source.attribution;creditUrl=source.attributionUrl}){HelpText("Edit")}
    HelpTextButton("Remove the saved source; currently displayed tiles remain selected",onClick={model.updateFeature("display.custom_map_sources",encodedNames(sources.filter {it!=source}.map {it.encoded()}))}){HelpText("Remove")}
@@ -99,5 +100,5 @@ internal fun exchangeXyz(cache:Path,folder:Path,export:Boolean,limit:Int,maximum
   }}){HelpText(if(export)"Export XYZ" else "Import XYZ")}}
   if(notice.isNotBlank())HelpText(notice)
   }
- }}
+ }
 }

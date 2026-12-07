@@ -1,6 +1,6 @@
 # Linux tester validation — December 6, 2026
 
-Candidate: `2026.12.06.2317`. Platform: permanent Kubuntu 26.04.1,
+Candidate: `2026.12.06.2334`. Platform: permanent Kubuntu 26.04.1,
 Plasma X11, Java 25. Scope is Linux only. Tester follow-ups are sent separately after publication.
 
 ## Reception and routing
@@ -88,3 +88,11 @@ Final Kubuntu run: 174 desktop and 99 core tests passed; three hardware/public
 transmit checks skipped. The real-feed replay and actual tile adapter test passed.
 Onscreen Sources checks confirmed a bounded panel, fixed Close header and access
 to the lower fields by scrolling.
+
+## Shared desktop presentation
+
+APRSERJui owns the ribbon, sidebar frame and scrollable form. Both desktop apps
+pin the same revision. Sources is a sibling of the map in the right sidebar,
+sharing space with Messages. It preserves the saved Messages visibility while
+open; closing it restores that layout. The source/cache content scrolls below a
+fixed heading and Close control. Tracking maps use the same Sources dock.

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package org.aprserj64
 
+import org.aprserjui.RibbonTabs
+import org.aprserjui.RibbonCommands
+import org.aprserjui.RibbonCommand as Command
+import org.aprserjui.RibbonCommandGroup as CommandGroup
+import org.aprserjui.SidebarPanel
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -170,11 +176,14 @@ fun main(args: Array<String>) {
     LaunchedEffect(expanded,ribbonActivity,settingsRevision) {val seconds=model.settings.getProperty("display.ribbon_hide_seconds","0").toLong();if(expanded && seconds>0){delay(seconds*1000);saveFlag("display.ribbon_expanded",false)}}
     val showStations=remember(settingsRevision){model.settings.getProperty("display.stations_visible","true").toBoolean() && !mapFocus}
     var focusChat by remember {mutableStateOf(0)}
+    val chatDrafts=remember {mutableStateMapOf<Pair<String,String?>,String>()}
     var messageGroup by remember(account,demo){mutableStateOf<MessageGroup?>(null)}
     var hotgStatus by remember(account,demo){mutableStateOf("")}
-    val showChat=remember(settingsRevision){model.settings.getProperty("display.chat_visible","true").toBoolean() && !mapFocus}
+    var sourceManager by remember {mutableStateOf(false)}
+    val showChat=model.settings.getProperty("display.chat_visible","true").toBoolean() && !mapFocus && !sourceManager
     var listMenu by remember {mutableStateOf(false)}
     fun showMessages(group:MessageGroup?=null) {
+        sourceManager=false
         messageGroup=group
         focusChat++
         if(!showChat) saveFlag("display.chat_visible",true)
@@ -335,16 +344,9 @@ fun main(args: Array<String>) {
         }
         val tabs=listOf("Enables","Messages","Screen","Map","View","Configure","Clear","Help")
         var tab by remember {mutableStateOf("Enables")}
-        if(!mapFocus) Row(Modifier.fillMaxWidth().background(Panel),verticalAlignment=Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                tabs.dropLast(1).forEach { label -> RibbonTab(label,tab==label && expanded){tab=label;ribbonActivity++;if(!expanded) saveFlag("display.ribbon_expanded",true)} }
-            }
-            RibbonTab("Help",tab=="Help" && expanded){tab="Help";ribbonActivity++;if(!expanded) saveFlag("display.ribbon_expanded",true)}
-            HelpTextButton("Toggle ribbon commands",onClick={saveFlag("display.ribbon_expanded",!expanded)}){HelpText(if(expanded) "Hide ribbon" else "Show ribbon")}
-        }
+        if(!mapFocus) RibbonTabs(tabs,tab,expanded,onSelect={tab=it;ribbonActivity++;if(!expanded) saveFlag("display.ribbon_expanded",true)},onToggle={saveFlag("display.ribbon_expanded",!expanded)})
         if(stationSearchNotice.isNotBlank()) Row(Modifier.fillMaxWidth().background(Panel)) {HelpText(stationSearchNotice,Modifier.weight(1f).padding(6.dp));HelpTextButton("Dismiss location result",onClick={stationSearchNotice=""}){HelpText("Dismiss")}}
-        if(expanded && !mapFocus) key(tab) {
-            Row(Modifier.fillMaxWidth().background(if(MaterialTheme.colors.isLight)Color(0xFFDEECE9) else Color(0xFF203940)).horizontalScroll(rememberScrollState()).padding(horizontal=8.dp,vertical=4.dp)) {
+        if(expanded && !mapFocus) RibbonCommands(tab) {
                 when(tab) {
                     "Enables" -> {
                         CommandGroup("APRS-IS") { Command(if(connection==AprsConnectionState.STOPPED) "Connect…" else "Disconnect"){if(connection==AprsConnectionState.STOPPED) settings=true else model.disconnect(remember=!demo)} }
@@ -412,7 +414,6 @@ fun main(args: Array<String>) {
                         CommandGroup("Documentation"){Command("User manual",icon=AppIcons.Menu){Desktop.getDesktop().browse(URI(model.settings.getProperty("services.manual_url")))}}
                     }
                 }
-            }
         }
         updateContent()
         if(error.isNotBlank()) HelpText(error,Modifier.fillMaxWidth().background(MaterialTheme.colors.error.copy(alpha=0.18f)).padding(10.dp))
@@ -482,7 +483,7 @@ fun main(args: Array<String>) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if(!showChat || !showStations) Row {
                     if(!showStations) Command("Show stations list"){saveFlag("display.stations_visible",true)}
-                    if(!showChat) Command("Show messages ("+rows.count {it.unread}+")"){saveFlag("display.chat_visible",true)}
+                    if(!showChat) Command("Show messages ("+rows.count {it.unread}+")"){showMessages()}
                 }
                 val mapStations = (localStations + filtered + listOfNotNull(stations.firstOrNull { (mainFollow || mapRequest?.action=="locate") && it.callsign==selected })).distinctBy { it.callsign }
                 if(mainFollow && selected!=null && mapStations.none {it.callsign==selected}) HelpText("Waiting for a position from "+selected)
@@ -499,10 +500,11 @@ fun main(args: Array<String>) {
                     val points=remember(mapStations,visibleArchive) {
                         if(visibleArchive.isEmpty()) mapStations else (mapStations+visibleArchive).distinctBy {it.callsign}
                     }
-                    key(mapConfigurationKey(model)) {MapPanel(points,selected,model,beaconCenter,Modifier.fillMaxSize(),stationMenu=::stationMenu,request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it);openTool("Station") }}
+                    key(mapConfigurationKey(model)) {MapPanel(points,selected,model,beaconCenter,Modifier.fillMaxSize(),stationMenu=::stationMenu,openSources={sourceManager=!sourceManager},request=mapRequest,onCamera={mainMapCamera.value=it;model.recordMapView(it.center.latitude,it.center.longitude,it.zoom)}) { selectStation(it);openTool("Station") }}
                 }
             }
-            if(showChat) ChatPanel(account,selected,::selectStation,rows,model,Modifier.width((model.settings.getProperty("display.chat_width").toIntOrNull() ?: 350).coerceIn(260,700).dp).fillMaxHeight(),focusChat,::stationMenu,{saveFlag("display.chat_visible",false)},messageGroup,{messageGroup=it},hotgStatus)
+            if(sourceManager && !mapFocus) MapSourceManager(model,Modifier.width((model.settings.getProperty("display.chat_width").toIntOrNull() ?: 350).coerceIn(260,700).dp).fillMaxHeight()){sourceManager=false}
+            else if(showChat) ChatPanel(account,selected,::selectStation,rows,model,Modifier.width((model.settings.getProperty("display.chat_width").toIntOrNull() ?: 350).coerceIn(260,700).dp).fillMaxHeight(),focusChat,::stationMenu,{saveFlag("display.chat_visible",false)},messageGroup,{messageGroup=it},hotgStatus,chatDrafts)
         }
     }
     tracking.toList().forEach {call->key(call) {TrackingWindow(model,call,::stationMenu) {tracking.remove(call)}}}
@@ -537,7 +539,7 @@ private fun MapRasterLayer(id:String,url:String,settings:java.util.Properties,ki
 }
 
 internal data class StationMapRequest(val call:String,val action:String,val id:Int)
-@Composable internal fun MapPanel(stations: List<AprsStation>, selected: String?, model: AppModel, beaconCenter: AprsFix?, modifier: Modifier, forceFollow:Boolean=false, viewSettings:java.util.Properties=model.settings, stationMenu:(String)->List<ContextMenuItem> = {emptyList()},request:StationMapRequest?=null,onCamera:((CameraPosition)->Unit)?=null,select: (String)->Unit) {
+@Composable internal fun MapPanel(stations: List<AprsStation>, selected: String?, model: AppModel, beaconCenter: AprsFix?, modifier: Modifier, forceFollow:Boolean=false, viewSettings:java.util.Properties=model.settings, stationMenu:(String)->List<ContextMenuItem> = {emptyList()},request:StationMapRequest?=null,onCamera:((CameraPosition)->Unit)?=null,openSources:()->Unit,select: (String)->Unit) {
     val importedPoints by model.imports.content.collectAsState()
     val orbitPoints by model.satellites.positions.collectAsState()
     val extraPoints=importedPoints.waypoints.map {AprsStation(it.name.take(9),it.fix.latitude,it.fix.longitude,it.symbolTable,it.symbol,it.comment,System.currentTimeMillis())}+orbitPoints.map {AprsStation(it.name.take(9),it.latitude,it.longitude,'/','S',it.name,System.currentTimeMillis())}
@@ -694,7 +696,6 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
             model.viewAreas(viewport,areas)
         }
     }
-    var sourceManager by remember {mutableStateOf(false)}
     val ownPosition by model.beaconState.collectAsState()
     var mapError by remember {mutableStateOf("")}
     LaunchedEffect(state) {
@@ -774,10 +775,9 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                     if(model.savePreferences(edited,model.entities)) simpleMap=next
                 }) {HelpText(if(simpleMap) "Full map" else "Basic map")}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {showCoordinates=!showCoordinates}
-                HelpTextButton("Choose a saved map source or manage tile caches",onClick={sourceManager=!sourceManager}){HelpText("Sources")}
+                HelpTextButton("Choose a saved map source or manage tile caches",onClick=openSources){HelpText("Sources")}
                 HelpTextButton("Hide other panels and controls, or restore your saved layout",onClick={model.updateFeature("display.map_focus",(!model.settings.getProperty("display.map_focus","false").toBoolean()).toString())}){HelpText(if(model.settings.getProperty("display.map_focus","false").toBoolean())"Restore" else "Focus")}
             }
-            if(sourceManager) MapSourceManager(model,Modifier.weight(1f,fill=false)){sourceManager=false}
             if(showCoordinates) Column(Modifier.width(400.dp)) {
                 val requests=remember {kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity=1)}
                 Row(verticalAlignment=Alignment.CenterVertically) {
@@ -814,6 +814,7 @@ private data class MessageGroup(val server:String,val name:String)
     account:String, peer:String?, select:(String?)->Unit, all:List<ChatRow>, model:AppModel,
     modifier:Modifier, focusRequest:Int, stationMenu:(String)->List<ContextMenuItem>, hide:()->Unit,
     groupChat:MessageGroup?, openGroup:(MessageGroup?)->Unit, hotgStatus:String,
+    drafts:MutableMap<Pair<String,String?>,String>,
 ) {
     var discovery by remember(account) {mutableStateOf<DiscoveryList?>(null)}
     var sms by remember(account,peer,focusRequest) {mutableStateOf<String?>(null)}
@@ -837,7 +838,6 @@ private data class MessageGroup(val server:String,val name:String)
     LaunchedEffect(focusRequest,groupChat,sms){if(focusRequest>0 && groupChat==null && sms==null) fieldFocus.requestFocus()}
     val scope=rememberCoroutineScope()
     var recipient by remember {mutableStateOf("")}
-    val drafts=remember {mutableStateMapOf<Pair<String,String?>,String>()}
     val draftKey=account to peer
     val draft=drafts[draftKey].orEmpty()
     var deliveryOptions by remember(account,peer) {mutableStateOf(false)}
@@ -861,26 +861,19 @@ private data class MessageGroup(val server:String,val name:String)
     LaunchedEffect(peer,cards.lastOrNull()?.first()?.id,groupChat,sms) {
         if(cards.isNotEmpty() && groupChat==null && sms==null) list.scrollToItem(cards.lastIndex)
     }
-    Column(modifier.background(Panel).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            HelpText("Messages",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Accent)
-            Spacer(Modifier.weight(1f))
-            if(peer!=null || groupChat!=null || sms!=null) Command("Inbox"+all.count {it.unread}.let {if(it>0) " ($it)" else ""}) {
-                sms=null
-                openGroup(null)
-                select(null)
-            }
-            Command("Hide",action=hide)
+    SidebarPanel("Messages",modifier,onClose=hide,closeLabel="Hide",headerActions={
+        if(peer!=null || groupChat!=null || sms!=null) Command("Inbox"+all.count {it.unread}.let {if(it>0) " ($it)" else ""}) {
+            sms=null;openGroup(null);select(null)
         }
-        Divider()
+    }) {
         if(groupChat!=null) {
             GroupChatPanel(model,account,all,groupChat.name,stationMenu,server=groupChat.server,
                 hotgStatus=hotgStatus)
-            return@Column
+            return@SidebarPanel
         }
         if(sms!=null) {
             SmsPanel(account,model,all,sms.orEmpty())
-            return@Column
+            return@SidebarPanel
         }
         if(peer==null) {
             FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -926,7 +919,7 @@ private data class MessageGroup(val server:String,val name:String)
                         Divider()
                     }
                 }
-                return@Column
+                return@SidebarPanel
             }
             val threads=all.groupBy(::label).values.sortedWith(
                 compareByDescending<List<ChatRow>> {thread->thread.any {it.unread}}
@@ -1150,22 +1143,3 @@ private data class MessageGroup(val server:String,val name:String)
 private val stationKinds=listOf("all" to "All stations","weather" to "Weather","moving" to "Moving stations","objects" to "Objects & items","rf" to "Heard on radio","message-capable" to "Messaging stations","frequency" to "Repeaters / frequency","frequency-issues" to "Frequency issues","telemetry" to "Telemetry","status" to "Status reports","altitude" to "Altitude reports","direct-rf" to "Direct radio","igates" to "IGates","ambiguous" to "Approximate positions","mic-e" to "Mic-E")
 
 private val stationSort=listOf("callsign" to "Callsign","recent" to "Most recent","distance" to "Nearest first")
-
-@Composable private fun RibbonTab(label:String,selected:Boolean,onClick:()->Unit) {
-    Column(Modifier.width(96.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Tab(selected=selected,onClick=onClick,modifier=Modifier.height(36.dp)) { Text(label,maxLines=1,color=if(selected) Accent else MaterialTheme.colors.onSurface) }
-        Spacer(Modifier.width(40.dp).height(3.dp).background(if(selected) Accent else Color.Transparent))
-    }
-}
-
-@Composable private fun CommandGroup(label:String,commands:@Composable RowScope.()->Unit) {
-    Column(Modifier.padding(horizontal=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Row(Modifier.height(34.dp),verticalAlignment=Alignment.CenterVertically,content=commands)
-        Text(label,color=Muted,fontSize=11.sp)
-    }
-    Divider(Modifier.height(48.dp).width(1.dp))
-}
-
-@Composable private fun Command(label:String,enabled:Boolean=true,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,action:()->Unit) {
-    HelpTextButton(label,onClick=action,enabled=enabled){Row(verticalAlignment=Alignment.CenterVertically){if(icon!=null) {Icon(icon,null,Modifier.size(16.dp));Spacer(Modifier.width(6.dp))};HelpText(label)}}
-}

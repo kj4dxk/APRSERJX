@@ -16,6 +16,7 @@ kotlin { jvmToolchain(25) }
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":aprserjui"))
     implementation("com.github.davidmoten:predict4java:1.3.1")
     implementation("com.google.openlocationcode:openlocationcode:1.0.4")
     implementation(compose.desktop.currentOs)

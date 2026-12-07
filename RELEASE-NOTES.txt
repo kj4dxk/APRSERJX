@@ -1,5 +1,7 @@
-2026.12.06.2317
+2026.12.06.2334
 
+- Consume APRSERJui for the desktop ribbon, sidebar frame and scrollable forms; APRSERJ64 consumes the same implementation.
+- Dock Sources in the right sidebar beside the map, sharing space with Messages. Preserve the previous Messages visibility, keep Close visible and scroll source/cache controls within the sidebar. Tracking windows use the same docked layout.
 - Latest APRSERJ64 parity: restore matching ribbon dimensions; add operator discovery and presence, unified message inbox/group controls, searchable full-feed archive and archived-station map controls. Shared core updated to b4c3b07 with Mic-E messaging capability, including TinyTrack NMEA comments, Ultimeter validation, AX.25 boundary padding and conversation-history fixes.
 - Add configurable station-list second lines (time, path, coordinates, comment), a visible scrollbar and automatic scrolling to the newest station. Compact rows and controls, interface scale, high-contrast text, icon size and optional ribbon auto-hide are saved in TOML.
 - Add map focus/restore controls, center crosshairs, Maidenhead grid lines, coordinate/grid readouts and UTC/current-position grid status.
