@@ -22,7 +22,7 @@ import java.util.Locale
  val units=DisplayUnits.from(preferences)
  val weather by model.archive.weather.collectAsState()
  val scope=rememberCoroutineScope()
- var call by remember {mutableStateOf(selected.orEmpty())}
+ var call by remember(selected) {mutableStateOf(selected.orEmpty())}
  var feedback by remember {mutableStateOf("")}
  val beacon by model.beaconState.collectAsState()
  val position=stationDetailPosition(call,model.account.value.ifBlank {preferences.getProperty("callsign")},stations,preferences,beacon.position,System.currentTimeMillis())

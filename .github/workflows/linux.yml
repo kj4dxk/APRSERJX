@@ -24,7 +24,7 @@ jobs:
 
       - run: python3 scripts/test-ble-bridge.py
       - run: dbus-run-session -- python3 scripts/test-ble-dbus.py
-      - run: xvfb-run -a ./gradlew :core:test test linuxTestKit packageDebWithDependencies packageRpmWithDependencies --console=plain
+      - run: xvfb-run -a ./gradlew :core:test :aprserjui:test test linuxTestKit packageDebWithDependencies packageRpmWithDependencies --console=plain
       - name: Install and verify the package on Debian 12
         run: |
           mkdir -p /usr/share/desktop-directories /usr/share/applications
