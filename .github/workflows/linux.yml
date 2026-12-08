@@ -34,6 +34,7 @@ jobs:
 
           ldd /opt/aprserjx/bin/aprserjx-native
           xvfb-run -a python3 scripts/test-installed-map.py
+          xvfb-run -a python3 scripts/test-installed-follow.py
       - name: Report test failures
         if: failure()
         run: python3 -c "import glob, xml.etree.ElementTree as E; [print(f.text) for p in glob.glob('**/test-results/test/TEST-*.xml',recursive=True) for f in E.parse(p).iter('failure')]"
