@@ -124,3 +124,26 @@ including a real gpsd daemon fixture, serial input and lost-fix/reconnect checks
 The installed-app framebuffer checks passed for Basic, Full and the legacy
 Wayland-preference fixture. The latter runs under Xvfb and supplements the real
 Wayland onscreen check rather than replacing it.
+
+## Remaining Linux mail audit — December 8, 2026
+
+Candidate `2026.12.08.2355` fixes the remaining Packet Monitor access problem.
+With twenty disabled test ports, the preceding release placed Diagnostics beyond
+the visible ribbon. The repaired Enables ribbon places Diagnostics before the
+variable port switches. In Kubuntu Wayland the monitor button remained visible
+and opened its bounded right sidebar with Close accessible. The application-menu
+and per-port monitor routes remain available.
+
+The full Kubuntu run passed 177 desktop, 100 core and two shared-UI tests;
+three optional desktop checks were skipped. Existing regressions cover Greg's
+receive-only FireNet region/Apply change, station weather encoding, own-position
+details and cursor-anchored zoom; Mark's padded digipeater and burst reception,
+legacy cache URL normalization and offline cache exchange; and Don's last-map
+location/zoom restoration without moving the configured station position.
+
+Mike's latest report confirms an in-app upgrade with retained settings and an
+RPM installation on Fedora. Don confirms his adjusted mouse/touchpad settings
+work. These confirmations do not establish physical-radio compatibility.
+Mint boot troubleshooting and radio/USB/Bluetooth bench checks remain external
+to this app-only validation. Mark's device-ID database link is a reference,
+not evidence of an application failure or an identifier allocation.

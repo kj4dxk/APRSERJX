@@ -1,3 +1,8 @@
+2026.12.08.2355
+
+- Keep Packet monitor ahead of the variable-length list of radio-port switches in Enables, so adding ports cannot push diagnostics off the right side. The application menu and each port's Monitor action remain available.
+- Retain the tested FireNet/Apply, conventional weather output, cursor-anchored zoom, configurable station rows, ribbon auto-hide, map persistence and Wayland repairs.
+
 2026.12.08.2335
 
 - Use compatible map presentation from startup in Wayland/XWayland, including when an older TOML disables snapshot rendering. Retain the saved preference for X11.

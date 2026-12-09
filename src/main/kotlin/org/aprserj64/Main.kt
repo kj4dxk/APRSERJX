@@ -355,6 +355,7 @@ fun main(args: Array<String>) {
                     "Enables" -> {
                         CommandGroup("APRS-IS") { Command(if(connection==AprsConnectionState.STOPPED) "Connect…" else "Disconnect"){if(connection==AprsConnectionState.STOPPED) settings=true else model.disconnect(remember=!demo)} }
                         CommandGroup("Beaconing"){HelpSwitch("Enable or disable station beaconing",beacon.enabled,{saveFlag("beacon.enabled",it)});HelpText(if(beacon.enabled) "On" else "Off")}
+                        CommandGroup("Diagnostics"){Command("Packet monitor…",icon=AppIcons.Search){openPacketStream(null)}}
                         CommandGroup("Radio ports") {
                             Command("Manage ports…",icon=AppIcons.Settings){portWorkspace=true}
                             model.ports.forEachIndexed {index,port ->
@@ -365,7 +366,6 @@ fun main(args: Array<String>) {
                                 }
                             }
                         }
-                        CommandGroup("Diagnostics"){Command("Packet monitor…",icon=AppIcons.Search){openPacketStream(null)}}
                     }
                     "Messages" -> {
                         CommandGroup("Conversation"){

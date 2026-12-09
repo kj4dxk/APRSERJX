@@ -73,6 +73,10 @@ See [routing](routing.md), [port settings reference](../reference/ports.md), and
 
 ## Monitor incoming data before it reaches the map
 
+Open **Enables → Packet monitor** for all ports. Diagnostics precedes the
+individual port switches, so a long list of ports does not hide the monitor.
+The application menu also offers **Packet monitor**.
+
 Select a port and choose **Monitor this port**. The view combines its received
 packets and connection/error logs. Enable **Capture raw input** in the port draft,
 then Apply, to also see incoming bytes that cannot yet be decoded as APRS.
