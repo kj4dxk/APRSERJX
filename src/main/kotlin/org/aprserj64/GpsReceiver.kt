@@ -27,7 +27,7 @@ class GpsReceiver(private val config: BeaconConfiguration, scope: CoroutineScope
                     resource=AutoCloseable {port.closePort()}
                     port.setComPortParameters(config.integer("position.serial_baud"),8,SerialPort.ONE_STOP_BIT,SerialPort.NO_PARITY)
                     port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING,1000,0)
-                    check(port.openPort()) {"Cannot open ${port.systemPortPath}. Check device permissions and whether another program is using it."}
+                    check(port.openPort()) {"Cannot open ${port.systemPortPath}. Check device permissions. If gpsd is using this GPS, select GPSD instead of opening the same device as Serial GPS. A symbolic link does not release a busy device."}
                     port.inputStream.use { readLines(it,decoder) }
                 } else {
                     val endpoint=config.gpsEndpoint()

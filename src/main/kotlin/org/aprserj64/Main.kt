@@ -774,11 +774,11 @@ internal data class StationMapRequest(val call:String,val action:String,val id:I
                 ActionIcon(AppIcons.Remove,"Zoom out") {scope.launch {moveMap(CameraUpdate(zoom=(state.cameraPosition.zoom-1).coerceAtLeast(viewSettings.getProperty("map.minimum_zoom").toDouble())))}}
                 HelpTextButton(UiHelp.action("Home"),onClick={scope.launch {moveMap(CameraUpdate(center=initial,bearing=0.0,pitch=0.0))}}){HelpText("Home")}
                 HelpTextButton(UiHelp.action(if(follow) "Following" else "Follow station"),onClick={setMapFollow(!follow)},enabled=selected!=null || follow){HelpText(if(follow) "Following" else "Follow")}
-                HelpTextButton(UiHelp.action("Switch map renderer"),onClick={
+                HelpTextButton(mapModeHelp(simpleMap),onClick={
                     val next=!simpleMap
                     val edited=java.util.Properties().apply {putAll(model.settings);setProperty("map.basic_renderer",next.toString())}
                     if(model.savePreferences(edited,model.entities)) simpleMap=next
-                }) {HelpText(if(simpleMap) "Full map" else "Basic map")}
+                }) {HelpText(mapModeLabel(simpleMap))}
                 ActionIcon(AppIcons.Search,"Go to coordinates") {openLocation()}
                 HelpTextButton("Choose a saved map source or manage tile caches",onClick=openSources){HelpText("Sources")}
                 HelpTextButton("Hide other panels and controls, or restore your saved layout",onClick={model.updateFeature("display.map_focus",(!model.settings.getProperty("display.map_focus","false").toBoolean()).toString())}){HelpText(if(model.settings.getProperty("display.map_focus","false").toBoolean())"Restore" else "Focus")}

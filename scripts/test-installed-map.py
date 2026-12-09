@@ -21,7 +21,7 @@ class Tiles(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(tile)
 
-def check_renderer(basic):
+def check_renderer(basic, legacy_wayland=False):
   with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Tiles) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     text = Path("settings.example.toml").read_text()
@@ -29,12 +29,15 @@ def check_renderer(basic):
     for i, line in enumerate(lines):
         if line.startswith("tile_url ="):
             lines[i] = 'tile_url = "http://127.0.0.1:%d/{z}/{x}/{y}.png"' % server.server_port
+        elif line.startswith("snapshot_renderer =") and legacy_wayland:
+            lines[i] = "snapshot_renderer = false"
         elif line.startswith("basic_renderer ="):
             lines[i] = "basic_renderer = " + str(basic).lower()
     Path(tmp, "settings.toml").write_text("\n".join(lines)+"\n")
     # A jpackage parent sets this private marker. It must not suppress the
     # child launcher's config when an older version restarts into an update.
-    child=subprocess.Popen(["/opt/aprserjx/bin/aprserjx","--demo"],env={**os.environ,"APRSERJX_HOME":tmp,"_JPACKAGE_LAUNCHER":"1"})
+    session={"XDG_SESSION_TYPE":"wayland"} if legacy_wayland else {}
+    child=subprocess.Popen([os.environ.get("APRSERJX_TEST_LAUNCHER","/opt/aprserjx/bin/aprserjx"),"--demo"],env={**os.environ,**session,"APRSERJX_HOME":tmp,"_JPACKAGE_LAUNCHER":"1"})
     try:
         for _ in range(60):
             time.sleep(1)
@@ -45,7 +48,7 @@ def check_renderer(basic):
                 # Tiles must never paint into the title/menu/ribbon region.
                 header = frame.crop((0, 0, frame.width, 140))
                 assert color not in header.getdata(), "Map tiles escaped into the application header"
-                print("Installed", "Basic" if basic else "Full", "map displayed clipped tiles:", pixels, "sample pixels")
+                print("Installed", "Basic" if basic else "Full", "map displayed clipped tiles (legacy Wayland preference: %s):" % legacy_wayland, pixels, "sample pixels")
                 break
         else:
             raise RuntimeError("No tile pixels in installed application window")
@@ -56,3 +59,7 @@ def check_renderer(basic):
 
 for basic in (True, False):
     check_renderer(basic)
+
+# Exercise compatibility selection with a legacy native-rendering preference.
+# This is an environment-policy fixture under Xvfb, not a Wayland compositor test.
+check_renderer(False, legacy_wayland=True)

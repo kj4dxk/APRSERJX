@@ -112,3 +112,11 @@ the current category filter. If no position has arrived, APRSERJX can subscribe
 to that callsign's next APRS-IS position. This is receive-only and sends no RF
 query. A connected local feed may have its own upstream filters; a station cannot
 be shown before a usable position is received.
+
+## Basic and Full map modes on Linux
+
+The toolbar shows the active mode as **Map: Basic** or **Map: Full**. Select it to switch modes. Both use the same selected tile source, so the streets and colors can look the same. Change the provider under **Sources**. Full map also draws map layers; Basic is a lightweight fallback.
+
+Wayland uses the compatible Full map presentation to keep maps inside their panel, including when an older TOML file has `map.snapshot_renderer = false`. The saved preference is retained for use on X11. Focus hides the application controls to give the map more space; **Restore** brings them back.
+
+If GPSD already has the receiver open, choose **GPSD** as the position source. Opening that same device as **Serial GPS** can report busy. A symbolic link to the device does not release it. To use direct NMEA input instead, arrange for GPSD to release that device first; the application does not stop GPSD automatically.

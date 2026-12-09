@@ -96,3 +96,31 @@ pin the same revision. Sources is a sibling of the map in the right sidebar,
 sharing space with Messages. It preserves the saved Messages visibility while
 open; closing it restores that layout. The source/cache content scrolls below a
 fixed heading and Close control. Tracking maps use the same Sources dock.
+
+## Rob's Wayland follow-up — December 8, 2026
+
+Candidate `2026.12.08.2335` was tested in permanent Kubuntu 26.04.1,
+Plasma Wayland, with the Java desktop application running through XWayland.
+Rob's latest report confirms the GitHub update/restart, Focus/Restore and both
+GPSD and direct NMEA input work for him. His remaining mode-selection report
+motivated active-mode labels and explanatory help: Basic and Full deliberately
+share the selected raster provider, so similar street imagery is expected.
+
+Wayland now selects compatible map presentation from the first composition,
+even with an older `map.snapshot_renderer = false` setting. X11 retains the
+saved choice. An isolated profile with that old setting rendered local test
+tiles onscreen in Wayland; both modes remained inside the map panel, and
+switching preserved the center and zoom. No physical GPS was attached.
+
+The configured public raster server timed out in the first network regression
+run and returned HTTP 503 during the initial onscreen check. Local tiles rendered
+in the older release too, so the blank map is not evidence of a renderer failure.
+The repeat network test used another configured test URL and passed. Provider
+availability remains separate from Basic/Full selection.
+
+Regression results: 177 desktop tests passed with three skipped, 100 shared-core
+tests passed and two shared-UI tests passed. All three Linux GPS tests ran,
+including a real gpsd daemon fixture, serial input and lost-fix/reconnect checks.
+The installed-app framebuffer checks passed for Basic, Full and the legacy
+Wayland-preference fixture. The latter runs under Xvfb and supplements the real
+Wayland onscreen check rather than replacing it.

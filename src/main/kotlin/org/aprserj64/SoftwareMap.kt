@@ -30,11 +30,15 @@ import kotlin.math.*
 internal val SoftwareMap = compositionLocalOf { false }
 
 @Composable internal fun LinuxMapHost(window: ComposeWindow, snapshots: Boolean = true, content: @Composable () -> Unit) {
-    val software by produceState(snapshots, window, snapshots) {
+    val sessionType=remember {System.getenv("XDG_SESSION_TYPE")}
+    val waylandDisplay=remember {System.getenv("WAYLAND_DISPLAY")}
+    val forced=remember {System.getenv("APRSERJX_SOFTWARE_MAP")=="1"}
+    fun compatiblePresentation()=useSnapshotMap(snapshots,window.renderApi.name,sessionType,waylandDisplay,forced)
+    val software by produceState(compatiblePresentation(), window, snapshots) {
         while (true) {
             // Snapshots avoid Vulkan/OpenGL external-memory interop, which is
             // unavailable with common Mesa/VM graphics drivers.
-            value = snapshots || System.getenv("APRSERJX_SOFTWARE_MAP") == "1" || window.renderApi.name.contains("SOFTWARE")
+            value = compatiblePresentation()
             delay(1000)
         }
     }

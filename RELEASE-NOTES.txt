@@ -1,3 +1,10 @@
+2026.12.08.2335
+
+- Use compatible map presentation from startup in Wayland/XWayland, including when an older TOML disables snapshot rendering. Retain the saved preference for X11.
+- Show the active Map: Basic or Map: Full mode and explain that both use the selected tile source. Keep map location and zoom when switching.
+- Explain GPSD versus direct serial device ownership when a GPS port cannot open; a symbolic link does not release a busy receiver.
+- Update shared APRS core to 5b3517b, applying uncompressed latitude ambiguity to supplied longitude digits.
+
 2026.12.07.2153
 
 - Restore live map following as station positions arrive or change, including independent tracking windows whose station list loads after the map. Restore beacon/import centering while retaining the new docked tools and wrapping toolbar.
