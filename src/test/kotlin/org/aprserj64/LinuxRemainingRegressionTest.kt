@@ -62,12 +62,12 @@ class LinuxRemainingRegressionTest {
     }
     @Test fun weatherUsesConventionalTimestampAndExplicitMandatoryUnknowns() {
         val now=java.time.Instant.parse("2026-12-06T18:00:00Z").toEpochMilli()
-        val weather=AprsWeather("N0CALL-1",now,null,null,null,null,70,null,null,null)
+        val weather=AprsWeather("N0CALL-1",now,null,null,null,null,70.0,null,null,null)
         val position=BeaconPosition(AprsFix(49.2,-122.9,now))
         val packet=weatherPacket("N0CALL-1",position,weather)
         assertTrue(packet.substringAfter(':').startsWith("@061800z"))
         assertContains(packet,"_.../...g...t...h70")
-        assertEquals(70,AprsObservations.weather(packet.trimEnd(),now)?.humidity)
+        assertEquals(70.0,AprsObservations.weather(packet.trimEnd(),now)?.humidity)
         val objectPacket=weatherPacket("N0CALL-1",position,weather,"LOCAL-WX")
         assertTrue(objectPacket.substringAfter(':').startsWith(";LOCAL-WX *061800z"))
         val full=weather.copy(temperatureC=20.0,windDegrees=90,windKph=16.09344,gustKph=32.18688,rainHourMm=.254,rainDayMm=.508,rainMidnightMm=.762,pressureHpa=1013.2)

@@ -223,6 +223,9 @@ route = "is"
 ports = []
 
 [display]
+window_width = 1480
+window_height = 900
+window_maximized = false
 port_status_details = false
 compact = true
 ui_scale = 1.0
@@ -381,6 +384,7 @@ radar_url = ""
 radar_opacity = 0.6
 
 [weatherstation]
+report_type = "station"
 wxnow_zone = "local"
 enabled = false
 source = "file"

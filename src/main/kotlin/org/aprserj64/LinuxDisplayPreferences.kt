@@ -10,6 +10,9 @@ import java.time.format.DateTimeFormatter
 
 internal object LinuxDisplayPreferences {
  val fields=listOf(
+  BeaconField("display.window_width","Main window width","1480",SettingKind.INTEGER),
+  BeaconField("display.window_height","Main window height","900",SettingKind.INTEGER),
+  BeaconField("display.window_maximized","Main window maximized","false",SettingKind.BOOLEAN),
   BeaconField("display.port_status_details","Show full port status lines in the main sidebar","false",SettingKind.BOOLEAN),
   BeaconField("display.compact","Compact controls and station rows","true",SettingKind.BOOLEAN),
   BeaconField("display.ui_scale","Interface scale (0.7–1.3)","1.0",SettingKind.DECIMAL),
@@ -26,6 +29,7 @@ internal object LinuxDisplayPreferences {
   BeaconField("display.custom_map_sources","Named tile sources: name | URL | attribution | attribution link","[]",SettingKind.STRINGS)
  )
  fun validate(p:Properties) {
+  require(p.getProperty("display.window_width").toInt() in 200..32768 && p.getProperty("display.window_height").toInt() in 200..32768)
   require(p.getProperty("display.ui_scale").toDouble() in .7..1.3)
   require(p.getProperty("display.symbol_pixels").toInt() in 16..64)
   require(p.getProperty("display.ribbon_hide_seconds").toInt() in 0..300)

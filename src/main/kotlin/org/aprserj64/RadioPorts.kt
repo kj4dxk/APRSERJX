@@ -35,10 +35,13 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
     private val store=AprsStationStore()
     val stations=MutableStateFlow<List<AprsStation>>(emptyList())
     val statuses=MutableStateFlow<List<PortStatus>>(emptyList())
+    private val deviceStatuses=MutableStateFlow<List<PortStatus>>(emptyList())
+    private val internetStatus=MutableStateFlow<PortStatus?>(null)
     private var statusObserver: Job?=null
     @Volatile private var client: AprsIsClient?=null
     private var internetJob: Job?=null
     init {
+        scope.launch {combine(deviceStatuses,internetStatus) {ports,internet->listOfNotNull(internet)+ports}.collect {statuses.value=it}}
         updatePorts(configs)
         scope.launch {for((name,packet) in events) routing.withLock {
             val now=System.currentTimeMillis()
@@ -53,7 +56,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
             }
             if(!device.config.isRf) {
                 if(device.config.flag("rf_to_is") && client?.canSend()==true && !router.duplicate("local",packet,now)) {
-                    router.toInternet(packet,false)?.let {line->runCatching {client?.sendGated(call,line);traffic("APRS-IS","TX",line);router.transmitted("local",packet,now)}}
+                    router.toInternet(packet,false)?.let {line->runCatching {checkNotNull(client).sendGated(call,line);internetTraffic("TX",line);router.transmitted("local",packet,now)}}
                 }
                 if(device.config.flag("is_to_rf"))for((target,rf) in devices.filter {it.value.config.isRf}) {
                     val action="local:$target"
@@ -89,7 +92,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
             val isClient=client
             if(config.flag("rf_to_is") && !(config.flag("no_gate_me") && packet.source==call) && !config.flag("passall") && isClient?.state?.value==AprsConnectionState.VERIFIED && !router.duplicate("igate",packet,now)) {
                 router.toInternet(packet,config.canTransmit && config.flag("is_to_rf"))?.let {
-                    try {isClient.sendGated(call,it);traffic("APRS-IS","TX",it);router.transmitted("igate",packet,now)}
+                    try {isClient.sendGated(call,it);internetTraffic("TX",it);router.transmitted("igate",packet,now)}
                     catch(cancelled: CancellationException) {throw cancelled} catch(_: Exception) { /* No offline queue. */ }
                 }
             }
@@ -100,6 +103,10 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         val enabled=configs.filter {it.getProperty("enabled").toBoolean()}.map {PortConfig(FeedConfiguration.effective(it,savedSettings,call))}
         val previous=devices
         val unchanged=enabled.filter {previous[it.name]?.config?.values==it.values}.map {it.name}.toSet()
+        val retiring=previous.filterKeys {it !in unchanged}
+        if(retiring.isNotEmpty())runBlocking {
+            withTimeoutOrNull(2500) {coroutineScope {retiring.values.forEach {port->launch(Dispatchers.IO){runCatching {port.shutdown()}}}}}
+        }
         previous.filterKeys {it !in unchanged}.forEach {(name,port)->
             port.close()
             fixes.remove(name)
@@ -113,19 +120,22 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         }
         statusObserver?.cancel()
         val current=devices
-        statuses.value=current.values.map {it.status.value}
+        deviceStatuses.value=current.values.map {it.status.value}
         if(current.isNotEmpty()) statusObserver=scope.launch {
             combine(current.values.map {it.status}) {it.toList()}.collect {latest->
-                if(devices===current) statuses.value=latest
+                if(devices===current) deviceStatuses.value=latest
             }
         }
     }
     fun attach(value: AprsIsClient?) {
         internetJob?.cancel();client=value
+        internetStatus.value=if(value==null)internetStatus.value?.copy(detail="Station APRS-IS disconnected",connected=false)
+            else (internetStatus.value?:PortStatus("Station APRS-IS","",connection="Station setup")).copy(detail="Connecting to APRS-IS",connected=false)
         if(value!=null) internetJob=scope.launch {
+            launch {value.state.collect {state->internetStatus.update {it?.copy(detail=connectionLabel(state),connected=state in listOf(AprsConnectionState.RECEIVING,AprsConnectionState.VERIFIED))}}}
             launch {value.messages.collect {incoming.send(it)}}
             value.packets.collect {line->
-            traffic("APRS-IS","RX",line)
+            internetTraffic("RX",line)
             val packet=RadioPacket.parse(line) ?: return@collect
             routing.withLock {
                 val now=System.currentTimeMillis();router.observeInternet(packet,now)
@@ -142,6 +152,10 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
                 }
             }
         } }
+    }
+    private fun internetTraffic(direction:String,line:String) {
+        internetStatus.update {status->status?.copy(received=status.received+if(direction=="RX")1 else 0,transmitted=status.transmitted+if(direction=="TX")1 else 0)}
+        traffic("APRS-IS",direction,line)
     }
     suspend fun queryModem(name: String)=devices[name]?.queryModem()==true
     fun isService(name:String)=devices[name]?.config?.protocol in PortPreferences.services
@@ -195,7 +209,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         val connection=client
         if(route!="rf" && connection?.canSend()==true) {
             // Message framing is already validated above, including its APRS destination.
-            connection.sendBroadcast(call,line);traffic("APRS-IS","TX",line);return
+            connection.sendBroadcast(call,line);internetTraffic("TX",line);return
         }
         val fallback=checkNotNull(candidates.firstOrNull()) {"No messaging output"}
         check(fallback.transmit(packet.copy(path=fallback.config.path("message_path"))))
@@ -209,7 +223,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
     suspend fun queryItem(recipient:String,text:String):Boolean {
         val connection=client?.takeIf {it.canSend()} ?: return false
         val line=AprsMessages.unnumbered(call,recipient,text)
-        connection.sendBroadcast(call,line);traffic("APRS-IS","TX",line);return true
+        connection.sendBroadcast(call,line);internetTraffic("TX",line);return true
     }
     /** A report can target IS, selected RF ports, or both. Empty ports means all eligible RF ports. */
     suspend fun broadcast(line: String, useIs: Boolean=true, useRf: Boolean=true, selected: List<String> = emptyList(), rfPath: String?=null): Boolean {
@@ -218,7 +232,7 @@ class RadioPorts(val call: String, values: Properties, configs: List<Properties>
         var sent=false
         val connection=client
         if(useIs && connection?.state?.value==AprsConnectionState.VERIFIED) {
-            try {connection.sendBroadcast(call,line);traffic("APRS-IS","TX",line);sent=true}
+            try {connection.sendBroadcast(call,line);internetTraffic("TX",line);sent=true}
             catch(cancelled: CancellationException) {throw cancelled} catch(_: Exception) { }
         }
         if(useRf && RadioPacket.address(call)) for((name,device) in devices) {

@@ -147,3 +147,42 @@ work. These confirmations do not establish physical-radio compatibility.
 Mint boot troubleshooting and radio/USB/Bluetooth bench checks remain external
 to this app-only validation. Mark's device-ID database link is a reference,
 not evidence of an application failure or an identifier allocation.
+
+## December 11 follow-up candidate
+
+Candidate `2026.12.11.0820` pins APRS core `cd5f0c8`. It adds validated, backed-up
+automatic import for recognized older TOML representations and keeps failure
+recovery and conversion notices inside the main window. A fixture was generated
+by downloading and hash-verifying the actual December 5 `.0742` DEB, extracting
+it and launching its settings writer with no credentials and auto-connect off.
+The generated original is committed as a regression resource. Every original
+value survives modern import; the backup matches its original bytes and a second
+load is idempotent. Ordinary `.0742` defaults also load in released `.2355`.
+Don's screenshot alone does not establish the exact cause of his individual file;
+he has been asked for a sanitized copy and the version/launcher he used.
+
+Additional fixtures cover legacy quoted numeric/boolean types, JSON string lists,
+BOM-marked Unicode, preserved unknown extensions and untouched invalid files.
+Main-window dimensions/maximized state round-trip through TOML, with existing
+screen bounds checks retained.
+
+Managed KISS is exercised through two consecutive initialization/shutdown cycles,
+including an explicitly imported binary exit command without duplicate output.
+Additional regressions exercise cleanup on Apply and recovery of a modem already
+left in KISS when the first ASCII startup command receives no prompt.
+The same loopback lab observed the KISS exit frame when the complete application
+was terminated. Simply(KISS) remains unmanaged. Physical MFJ 1278T behavior still
+needs Greg's check.
+
+A private app profile used four isolated connections: station APRS-IS, an extra
+receive-only feed, NMEA GPS and a managed KISS TNC simulator. The built application
+emitted station weather through both simulated Internet and RF outputs with
+weather symbol, station timestamp and `h00` for 100% humidity, despite a retained
+old object name. It counted the station APRS-IS transmission independently of the
+extra feed. No public APRS-IS or physical RF transmission was made. Actual Kenwood
+D74 recognition remains a hardware check. The status footer scrolls within short
+windows, and recovered weather-input errors clear without dismissing other errors.
+
+The full pre-publication Kubuntu Wayland/XWayland suite and installed-package
+map/follow checks must pass before release. GitHub additionally gates publishing
+on Debian, Ubuntu and OpenSUSE package installation checks.

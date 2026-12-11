@@ -471,7 +471,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
         Divider(Modifier.padding(vertical=6.dp))
         HelpTextButton(UiHelp.action(if(advanced) "Hide advanced settings" else "Advanced device settings"),onClick={advanced=!advanced}) {HelpText(if(advanced) "Hide advanced settings" else "Advanced device settings")}
         if(advanced) {
-            PortPreferences.fields.filter {it.key in listOf("monitor_raw","provides_nmea","no_gate_me","passall","gate_calls","gate_objects","gate_filter","service_input","service_peers","service_max_clients","service_filter","service_call","agw_user","agw_password","open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms","transmit_per_minute","minimum_transmit_ms","kiss_txdelay","kiss_persistence","kiss_slot","kiss_tail","kiss_duplex")}
+            PortPreferences.fields.filter {it.key in listOf("kiss_exit_on_close","monitor_raw","provides_nmea","no_gate_me","passall","gate_calls","gate_objects","gate_filter","service_input","service_peers","service_max_clients","service_filter","service_call","agw_user","agw_password","open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms","transmit_per_minute","minimum_transmit_ms","kiss_txdelay","kiss_persistence","kiss_slot","kiss_tail","kiss_duplex")}
                 .filter {port.radio || it.key in listOf("open_commands","close_commands","command_prompt","command_timeout_ms","command_delay_ms")}
                 .filter {it.key!="provides_nmea" || port.protocol in PortPreferences.nmeaProtocols}
                 .forEach {f->WorkspaceField(f,port.values[f.key].orEmpty()) {draft.set(port.id,f.key,it)}}

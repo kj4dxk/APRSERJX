@@ -226,6 +226,9 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 
 | Key | Example default | Meaning / UI label |
 | --- | --- | --- |
+| `display.window_width` | `1480` | Main window width |
+| `display.window_height` | `900` | Main window height |
+| `display.window_maximized` | `false` | Main window maximized |
 | `display.port_status_details` | `false` | Show full port status lines in the main sidebar |
 | `display.compact` | `true` | Compact controls and station rows |
 | `display.ui_scale` | `1.0` | Interface scale (0.7–1.3) |
@@ -435,6 +438,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 
 | Key | Example default | Meaning / UI label |
 | --- | --- | --- |
+| `weatherstation.report_type` | `"station"` | Weather report type (station: Kenwood WX; object: named remote sensor) |
 | `weatherstation.wxnow_zone` | `"local"` | wxnow timestamp time zone |
 | `weatherstation.enabled` | `false` | Transmit local weather |
 | `weatherstation.source` | `"file"` | Weather input |
@@ -443,4 +447,4 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `weatherstation.maximum_age_seconds` | `600` | Maximum weather input age (seconds) |
 | `weatherstation.interval_seconds` | `600` | Weather transmit interval (seconds) |
 | `weatherstation.route` | `"is"` | Weather outputs |
-| `weatherstation.object` | `""` | Weather object name (empty: own station) |
+| `weatherstation.object` | `""` | Weather object name (used only with object report type) |

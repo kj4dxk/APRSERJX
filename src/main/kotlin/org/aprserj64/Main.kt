@@ -111,9 +111,15 @@ fun main(args: Array<String>) {
         val outcome=startup
         val model=outcome.getOrNull()
         val qaMetrics=remember(model) {model?.let {startQaMetrics(it)}}
-        val bounds=remember {windowBounds(1480,900)}
+        val bounds=remember(model) {windowBounds(model?.settings?.getProperty("display.window_width")?.toIntOrNull()?:1480,model?.settings?.getProperty("display.window_height")?.toIntOrNull()?:900)}
+        val mainWindowState=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp,
+            placement=if(model?.settings?.getProperty("display.window_maximized")=="true")WindowPlacement.Maximized else WindowPlacement.Floating)
+        LaunchedEffect(model,mainWindowState) {
+            snapshotFlow {Triple(mainWindowState.size.width.value.toInt(),mainWindowState.size.height.value.toInt(),mainWindowState.placement)}
+                .collect {(width,height,placement)->if(!mainWindowState.isMinimized)model?.recordWindowLayout(width,height,placement==WindowPlacement.Maximized)}
+        }
         Window(icon=AppIcon.window,onCloseRequest={ if(model==null || model.saveLastMapView()) {qaMetrics?.cancel(); model?.close(); exitApplication()} }, title="APRSERJX",
-            state=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
+            state=mainWindowState) {
             if(model==null) {
                 MaterialTheme(colors=org.aprserjui.desktopColors("system",androidx.compose.foundation.isSystemInDarkTheme())) {Surface(Modifier.fillMaxSize()) {
                     StartupRecovery(home,requireNotNull(outcome.exceptionOrNull()),onRetry={if(startup.isFailure)startup=loadModel()},onClose={exitApplication()})
@@ -151,6 +157,7 @@ fun main(args: Array<String>) {
     val stations by model.stations.collectAsState()
     val demo by model.demo.collectAsState()
     val error by model.error.collectAsState()
+    val settingsNotice by model.settingsNotice.collectAsState()
     val setupIssue by model.connectionSetupIssue.collectAsState()
     val revision by model.database.revision.collectAsState()
     val settingsRevision by model.settingsRevision.collectAsState()
@@ -421,6 +428,7 @@ fun main(args: Array<String>) {
         }
         updateContent()
         if(error.isNotBlank()) InformationRibbon(error,tone=InformationTone.ERROR){Command("Dismiss"){model.error.value=""}}
+        if(settingsNotice.isNotBlank()) InformationRibbon(settingsNotice){Command("Dismiss"){model.settingsNotice.value=""}}
         if(setupIssue!=null) Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
             HelpText(setupIssue!!,Modifier.weight(1f),fontSize=12.sp)
             HelpTextButton("Open your callsign and passcode settings.",onClick={settings=true}) {HelpText("Fix sign-in")}
@@ -472,14 +480,20 @@ fun main(args: Array<String>) {
                 } }
                 VerticalScrollbar(rememberScrollbarAdapter(listState),Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
+                val statusScroll=rememberScrollState()
+                Box(Modifier.weight(.55f,fill=false)) {
+                Column(Modifier.verticalScroll(statusScroll).padding(end=12.dp)) {
                 HelpText(if(beacon.enabled) "Beacon position: ${beacon.source.lowercase()}" else "Beaconing off",fontSize=12.sp,color=Accent)
                 HelpText(beaconDetail(beacon.detail),fontSize=11.sp,color=Muted)
                 if(portStatuses.isNotEmpty()) {
-                    HelpText("Ports: ${portStatuses.count {it.connected}}/${portStatuses.size} connected · RX ${portStatuses.sumOf {it.received}} / TX ${portStatuses.sumOf {it.transmitted}}",fontSize=11.sp,color=Muted)
+                    HelpText("Connections: ${portStatuses.count {it.connected}}/${portStatuses.size} connected",fontSize=11.sp,color=Muted)
                     HelpTextButton("Expand or collapse individual port status lines",onClick={saveFlag("display.port_status_details",!model.settings.getProperty("display.port_status_details","false").toBoolean())}){HelpText(if(model.settings.getProperty("display.port_status_details","false").toBoolean())"Hide port status" else "Show port status")}
                     if(model.settings.getProperty("display.port_status_details","false").toBoolean())portStatuses.forEach {p->HelpText("${p.name}: ${p.detail} · RX ${p.received} / TX ${p.transmitted}"+(if(p.dropped>0) " / Dropped ${p.dropped}" else ""),fontSize=11.sp,color=Muted)}
                 }
-                beacon.sentAt?.let {HelpText("Last sent "+DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it)),fontSize=11.sp,color=Muted)}
+                beacon.sentAt?.let {HelpText("Last beacon (any output) "+DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it)),fontSize=11.sp,color=Muted)}
+                }
+                VerticalScrollbar(rememberScrollbarAdapter(statusScroll),Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
             }
             val own=beacon.position?.takeIf {account.isNotBlank()}?.let {p -> AprsStation(account,p.fix.latitude,p.fix.longitude,
                 model.settings.getProperty("beacon.symbol_table").single(),model.settings.getProperty("beacon.symbol").single(),"",p.fix.timeMillis,p.course,p.speedKnots,p.altitudeMeters)}

@@ -92,3 +92,24 @@ channel before changing map filters.
 GPSD appears explicitly in the port profile selector. Its portable file uses a
 standard NMEA TCP connection plus a preserved GPSD presentation extension, so
 APRSERJ64 can still open it. The endpoint and WATCH command remain editable.
+
+## Managed KISS shutdown and connection statistics
+
+The **KISS** profile manages entry into and exit from command mode. Under Advanced
+device settings, **Return managed KISS TNC to command mode on close** enables the
+standard `C0 FF C0` exit frame. **Simply(KISS)** leaves a modem already in KISS
+mode unchanged. Existing explicit close commands are retained; an explicit exit
+frame is not duplicated. Binary legacy XML commands import as portable strings
+such as `hex:C0 FF C0`; ordinary ASCII commands and response waits still work.
+Normal close/restart and process termination attempt cleanup before releasing
+the device. Power loss and forced process killing cannot run close commands.
+Apply also cleans up retiring connections. If the initial command prompt times
+out on a managed KISS connection, the app tries the standard exit sequence and
+retries that startup command once, covering a modem left in KISS by an older copy.
+
+**Station APRS-IS** is the connection configured in Station setup. Its RX/TX counts
+are distinct from an additional **APRS-IS feed**, which is intentionally receive
+only. A normal station login does not need a second feed to transmit. Connection
+details show per-connection counters; the collapsed summary shows connected
+counts without repeating a single GPS's counters. **Last beacon (any output)**
+does not establish which receiver heard it.

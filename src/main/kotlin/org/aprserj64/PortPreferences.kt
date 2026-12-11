@@ -61,6 +61,7 @@ object PortPreferences {
         BeaconField("passall","TNC PASSALL is enabled (blocks IGating)","false",b),
         BeaconField("open_commands","Open commands (JSON strings; command|response)","[]",SettingKind.STRINGS),
         BeaconField("close_commands","Close commands (JSON strings)","[]",SettingKind.STRINGS),
+        BeaconField("kiss_exit_on_close","Return managed KISS TNC to command mode on close","false",b),
         BeaconField("command_prompt","TNC command prompt","cmd:"),
         BeaconField("command_timeout_ms","Command response timeout (ms)","3000",i),
         BeaconField("command_delay_ms","Command pacing (ms)","100",i),
@@ -82,6 +83,7 @@ object PortPreferences {
     )
     fun defaults(protocol: String="Simply(KISS)")=Properties().apply {
         fields.forEach {setProperty(it.key,it.default)};setProperty("protocol",protocol)
+        setProperty("kiss_exit_on_close",(protocol=="KISS").toString())
         if(protocol in readOnly) {setProperty("transmit","false");setProperty("is_to_rf","false")}
         if(protocol !in rawRadioProtocols) setProperty("digipeater","false")
         if(protocol=="AGW" || protocol in services) setProperty("transport","tcp")
@@ -219,5 +221,6 @@ class PortConfig(val values: Properties) {
             require(after.isEmpty() || after.split(',').all {RadioPacket.address(it.trimEnd('*'))})}
         require(list("gate_calls").all {RadioPacket.address(it)} && list("gate_objects").all {it.length in 3..9})
         listOf("open_commands","close_commands").forEach {key->require(list(key).size<=64 && list(key).all {it.length<=512 && it.all {c->c.code in 1..127}})}
+        listOf("open_commands","close_commands").forEach {key->list(key).forEach {tncCommandBytes(it.substringBefore('|'))}}
     }
 }

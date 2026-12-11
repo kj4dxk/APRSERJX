@@ -171,7 +171,17 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
         val reader=async(Dispatchers.IO) {read(input)}
         try {
             writes.withLock {
-                config.list("open_commands").forEachIndexed {index, entry -> command(entry,index+1) }
+                config.list("open_commands").forEachIndexed {index, entry ->
+                    try {command(entry,index+1)} catch(error:IllegalStateException) {
+                        if(index!=0 || config.protocol!="KISS" || !config.flag("kiss_exit_on_close") ||
+                            error.message?.startsWith("Startup command 1 timed out")!=true)throw error
+                        // Older releases could leave a managed TNC in KISS. Recover before retrying console setup once.
+                        trace("No command prompt; trying managed KISS exit before one startup retry")
+                        raw(byteArrayOf(0xc0.toByte(),0xff.toByte(),0xc0.toByte()))
+                        delay(config.number("command_delay_ms").toLong())
+                        command(entry,index+1)
+                    }
+                }
                 if(config.protocol=="AGW" && config.text("agw_user").isNotEmpty()) {
                     val credentials=ByteArray(510)
                     config.text("agw_user").toByteArray(Charsets.US_ASCII).copyInto(credentials,0)
@@ -199,7 +209,7 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
         try {
             // Custom commands and prompts may contain credentials. Report their position and outcome.
             if(startupStep!=null) trace("Startup command $startupStep · "+if(waiting==null) "write only" else "wait for configured response")
-            raw(parts[0].toByteArray(Charsets.US_ASCII))
+            raw(tncCommandBytes(parts[0]))
             if(waiting!=null) {
                 val timeoutMs=config.number("command_timeout_ms").toLong()
                 val matched=withTimeoutOrNull(timeoutMs) {waiting.await(); true} ?: false
@@ -293,8 +303,16 @@ class DevicePort(val config: PortConfig, parent: CoroutineScope,
     }
     suspend fun shutdown() {
         synchronized(lifecycle) {stopped=true;ready=false}
-        val closing=scope.launch(Dispatchers.IO) {writes.withLock {if(output!=null) config.list("close_commands").forEach {command(it)}}}
-        try {withTimeoutOrNull(2000) {closing.join()}}
+        val closing=scope.async(Dispatchers.IO) {writes.withLock {if(output!=null) {
+            if(isKiss() && config.flag("kiss_exit_on_close") && !hasKissExit(config.list("close_commands"))) {
+                raw(byteArrayOf(0xc0.toByte(),0xff.toByte(),0xc0.toByte()))
+                trace("KISS exit command sent")
+                delay(config.number("command_delay_ms").toLong())
+            }
+            config.list("close_commands").forEach {command(it)}
+        }}}
+        try {withTimeoutOrNull(2000) {closing.await()}}
+        catch(error:Exception) {if(error is CancellationException)throw error;trace("Port close command failed")}
         finally {close()}
     }
     override fun close() {

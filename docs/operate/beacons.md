@@ -46,3 +46,12 @@ Choose comments and timestamp in the same settings. Compressed and Mic-E reports
 **Settings → Station status** controls periodic status text, interval, timestamp/grid representation. **Settings → Beaconing** also exposes odometer-related fields through the preference schema where applicable; consult the searchable [settings catalog](../reference/settings.md) for `odometer` keys. Exit odometer reporting is optional.
 
 Select **Beacon now** on the toolbar for a manual station beacon request. Review the timestamp, reason and **Enables → Packet monitor…** view. To stop or limit output, see [routing controls](../connect/routing.md#stop-or-limit-transmissions).
+## Station weather and remote weather objects
+
+Search Settings for **Weather report type**. Select **station** for your own
+station's WX report, including Kenwood weather decoding. In this mode a saved
+weather object name is ignored. Select **object** only to advertise a named remote
+weather sensor, and supply its object name. Older explicitly named weather objects
+retain that selection during TOML conversion. Weather input checks identify the
+selected report type. Station weather uses the weather symbol and APRS weather
+fields; 100% humidity is transmitted as `h00`.

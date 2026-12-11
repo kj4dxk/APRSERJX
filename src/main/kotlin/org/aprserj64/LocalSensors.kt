@@ -40,7 +40,7 @@ object LocalSensors {
  private fun zone(model:AppModel) = if(model.settings.getProperty("weatherstation.wxnow_zone")=="utc") "UTC" else ZoneId.systemDefault().id
  fun checkWeatherInput(model:AppModel,now:Long):String {
   val sample=weatherSample(model,now)
-  return "Weather input valid · observation "+java.time.Instant.ofEpochMilli(sample.time)+" · wxnow clock setting "+zone(model)
+  return "Weather input valid · "+model.settings.getProperty("weatherstation.report_type")+" report · observation "+java.time.Instant.ofEpochMilli(sample.time)+" · wxnow clock setting "+zone(model)
  }
  private fun weatherSample(model:AppModel,now:Long): AprsWeather = try { readWeatherSample(model,now) }
  catch(error: Exception) { throw IllegalArgumentException(weatherInputLocation(model)+" · "+(error.message ?: "Invalid weather input"),error) }
@@ -52,20 +52,21 @@ object LocalSensors {
   }else if(input.startsWith('{')) {
    val json=Json.parseToJsonElement(input).jsonObject
    fun n(key:String,min:Double,max:Double)=json[key]?.jsonPrimitive?.double?.also {require(it.isFinite() && it in min..max){"Invalid weather $key"}}
-   AprsWeather(model.account.value,now,n("temperature_c",-90.0,80.0),n("wind_degrees",0.0,360.0)?.toInt(),n("wind_kph",0.0,500.0),n("gust_kph",0.0,500.0),n("humidity",0.0,100.0)?.toInt(),n("pressure_hpa",100.0,1200.0),n("rain_hour_mm",0.0,253.0),n("rain_day_mm",0.0,253.0))
+   AprsWeather(model.account.value,now,n("temperature_c",-90.0,80.0),n("wind_degrees",0.0,360.0)?.toInt(),n("wind_kph",0.0,500.0),n("gust_kph",0.0,500.0),n("humidity",0.0,100.0),n("pressure_hpa",100.0,1200.0),n("rain_hour_mm",0.0,253.0),n("rain_day_mm",0.0,253.0))
   }else (WxNow.decode(model.account.value,input,now,p.getProperty("weatherstation.maximum_age_seconds").toInt(),zone(model)) ?: UltimeterWeather.decode(model.account.value,input,now) ?: AprsObservations.weather(input,now))?:error("Expected SI weather JSON or an APRS weather packet")
  }
  fun weather(model:AppModel,now:Long):String {
   val weather=weatherSample(model,now)
   val p=model.settings
   val position=model.beaconState.value.position?.takeIf {it.current}?:error("Weather needs a current position")
-  val name=p.getProperty("weatherstation.object")
+  val name=if(p.getProperty("weatherstation.report_type")=="object")p.getProperty("weatherstation.object").also {require(it.isNotBlank()) {"Enter the remote weather object's name, or select station weather reports"}} else ""
   return weatherPacket(model.account.value,position,weather,name) {format->model.stationBeaconFormat(format.copy(messaging=p.getProperty("beacon.messaging","true").toBoolean()),now)}
  }
 }
 
 internal fun weatherPacket(call:String,position:BeaconPosition,weather:AprsWeather,name:String="",formatForActivity:(BeaconFormat)->BeaconFormat={it}):String {
- val format=formatForActivity(BeaconFormat(table='/',symbol='_',timestamp=BeaconTimestamp.DHM,compressed=false,courseSpeed=false,altitude=false))
+ // Presence overlays used by ordinary position beacons must not change the standard WX symbol table.
+ val format=formatForActivity(BeaconFormat(table='/',symbol='_',timestamp=BeaconTimestamp.DHM,compressed=false,courseSpeed=false,altitude=false)).copy(table='/',symbol='_')
  val fields=WxNow.weatherFields(weather)
  return if(name.isBlank())BeaconPackets.position(call,position,format,fields)
  else BeaconPackets.entity(call,name,false,true,position,format,fields)

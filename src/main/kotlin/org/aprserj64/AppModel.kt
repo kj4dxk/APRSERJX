@@ -21,6 +21,7 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     val state = MutableStateFlow(AprsConnectionState.STOPPED)
     val stations = MutableStateFlow<List<AprsStation>>(emptyList())
     val error = MutableStateFlow("")
+    val settingsNotice=MutableStateFlow(if(store.convertedLegacySettings)"Older settings were converted to the portable format. The original file is preserved as settings-before-conversion-*.toml in your settings folder." else "")
     val serverMessages=MutableStateFlow<List<String>>(emptyList())
     val connectionSetupIssue=MutableStateFlow<String?>(null)
     val demo = MutableStateFlow(demoMode)
@@ -70,6 +71,14 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     @Volatile private var stress = false
     val settings = store.values
     @Volatile private var lastMapView: LastMapView? = null
+    private var windowLayoutDirty=false
+    @Synchronized internal fun recordWindowLayout(width:Int,height:Int,maximized:Boolean) {
+        val updates=linkedMapOf("display.window_maximized" to maximized.toString())
+        if(!maximized && width in 200..32768 && height in 200..32768) {
+            updates["display.window_width"]=width.toString();updates["display.window_height"]=height.toString()
+        }
+        updates.forEach {(key,value)->if(settings.getProperty(key)!=value){settings.setProperty(key,value);windowLayoutDirty=true}}
+    }
     private var mapViewShutdownHook: Thread? = null
     internal fun currentMapView()=lastMapView ?: LastMapView.initial(settings)
     @Synchronized internal fun recordMapView(latitude: Double, longitude: Double, zoom: Double) {
@@ -77,19 +86,20 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
         val wrapped=if(longitude in -180.0..180.0) longitude else ((longitude+180)%360+360)%360-180
         lastMapView=LastMapView(latitude,wrapped,zoom.coerceIn(0.0,24.0))
         if(mapViewShutdownHook==null) {
-            val hook=Thread({saveLastMapView()},"aprserjx-save-map-view")
+            val hook=Thread({saveLastMapView();runBlocking {withTimeoutOrNull(3000){radio?.shutdown()}}},"aprserjx-save-map-view")
             Runtime.getRuntime().addShutdownHook(hook)
             mapViewShutdownHook=hook
         }
     }
     @Synchronized internal fun saveLastMapView(): Boolean {
-        val view=lastMapView ?: return true
-        if(view==LastMapView.saved(settings)) return true
+        val view=lastMapView
+        if(!windowLayoutDirty && (view==null || view==LastMapView.saved(settings))) return true
         val keys=listOf("map.last_latitude","map.last_longitude","map.last_zoom")
         val previous=keys.associateWith {settings.getProperty(it)}
         return try {
-            view.write(settings)
+            view?.write(settings)
             store.save()
+            windowLayoutDirty=false
             true
         } catch(_:Exception) {
             previous.forEach {(key,value)->if(value==null) settings.remove(key) else settings.setProperty(key,value)}
@@ -161,7 +171,8 @@ class AppModel(val directory: Path, demoMode: Boolean = false) : AutoCloseable {
     private fun startPorts() {
         chat?.close();chat=null
         beaconObserver?.cancel();broadcaster?.close();broadcaster=null
-        radioObserver?.cancel();radio?.close()
+        radioObserver?.cancel()
+        radio?.let {old->runBlocking {try {withTimeoutOrNull(3000){old.shutdown()}}finally{old.close()}}}
         monitor.configure(settings,demo.value)
         weatherAlerts.configure(demo.value)
         activity.configure()
