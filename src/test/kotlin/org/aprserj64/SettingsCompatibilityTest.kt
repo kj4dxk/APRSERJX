@@ -4,6 +4,15 @@ import java.nio.file.Files
 import kotlin.test.*
 
 class SettingsCompatibilityTest {
+ @Test fun windowManagerBordersNeverAccumulateAcrossRestartOrMaximize() {
+  val first=NormalWindowSize(1000,700)
+  assertEquals(java.awt.Dimension(1000,700),first.observe(990,698))
+  assertEquals(java.awt.Dimension(1200,800),first.observe(1190,798))
+  first.maximized()
+  assertEquals(java.awt.Dimension(1200,800),first.observe(1180,796))
+  val restarted=NormalWindowSize(1200,800)
+  assertEquals(java.awt.Dimension(1200,800),restarted.observe(1190,798))
+ }
  private fun fixture()=checkNotNull(javaClass.getResourceAsStream("/settings/2026.12.05.0742.toml")).use {it.readBytes()}
  @Test fun actualDecemberFifthReleaseFileUpgradesAndPreservesAllOriginalValues() {
   val home=Files.createTempDirectory("old0742-settings");val file=home.resolve("settings.toml");val original=fixture();Files.write(file,original)

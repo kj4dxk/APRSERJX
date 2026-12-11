@@ -150,7 +150,7 @@ not evidence of an application failure or an identifier allocation.
 
 ## December 11 follow-up candidate
 
-Candidate `2026.12.11.0820` pins APRS core `cd5f0c8`. It adds validated, backed-up
+Candidate `2026.12.11.0855` pins APRS core `cd5f0c8`. It adds validated, backed-up
 automatic import for recognized older TOML representations and keeps failure
 recovery and conversion notices inside the main window. A fixture was generated
 by downloading and hash-verifying the actual December 5 `.0742` DEB, extracting

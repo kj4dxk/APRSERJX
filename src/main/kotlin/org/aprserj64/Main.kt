@@ -114,12 +114,19 @@ fun main(args: Array<String>) {
         val bounds=remember(model) {windowBounds(model?.settings?.getProperty("display.window_width")?.toIntOrNull()?:1480,model?.settings?.getProperty("display.window_height")?.toIntOrNull()?:900)}
         val mainWindowState=rememberWindowState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp,
             placement=if(model?.settings?.getProperty("display.window_maximized")=="true")WindowPlacement.Maximized else WindowPlacement.Floating)
-        LaunchedEffect(model,mainWindowState) {
-            snapshotFlow {Triple(mainWindowState.size.width.value.toInt(),mainWindowState.size.height.value.toInt(),mainWindowState.placement)}
-                .collect {(width,height,placement)->if(!mainWindowState.isMinimized)model?.recordWindowLayout(width,height,placement==WindowPlacement.Maximized)}
-        }
+        val normalWindowSize=remember(model) {NormalWindowSize(bounds.width,bounds.height)}
         Window(icon=AppIcon.window,onCloseRequest={ if(model==null || model.saveLastMapView()) {qaMetrics?.cancel(); model?.close(); exitApplication()} }, title="APRSERJX",
             state=mainWindowState) {
+            LaunchedEffect(model,mainWindowState,window) {
+                snapshotFlow {Triple(mainWindowState.size.width.value,mainWindowState.size.height.value,mainWindowState.placement)}
+                    .collectLatest {(_,_,placement)->
+                        delay(150) // Let the window manager finish applying decorations before measuring a resize.
+                        if(!mainWindowState.isMinimized && window.isDisplayable) {
+                            if(placement==WindowPlacement.Maximized){normalWindowSize.maximized();model?.recordWindowLayout(0,0,true)}
+                            else {val size=normalWindowSize.observe(window.width,window.height);model?.recordWindowLayout(size.width,size.height,false)}
+                        }
+                    }
+            }
             if(model==null) {
                 MaterialTheme(colors=org.aprserjui.desktopColors("system",androidx.compose.foundation.isSystemInDarkTheme())) {Surface(Modifier.fillMaxSize()) {
                     StartupRecovery(home,requireNotNull(outcome.exceptionOrNull()),onRetry={if(startup.isFailure)startup=loadModel()},onClose={exitApplication()})
