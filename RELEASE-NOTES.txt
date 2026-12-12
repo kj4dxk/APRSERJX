@@ -1,3 +1,8 @@
+2026.12.12.1000
+
+- Show decoded weather and latest telemetry directly in the selected station's docked details, including stations with no position. Weather follows the selected units and includes receive time, wind/gust, humidity, pressure and rainfall. Telemetry includes channel names, engineering equations, units and digital-bit sense when definitions are available.
+- Match the full station or object identity, including SSID. Selecting another station changes the decoded data immediately; missing fields stay explicitly unknown. Existing Weather Reports and telemetry history remain available.
+
 2026.12.11.2300
 
 - Keep port/settings edits independent of background window-layout changes. Apply merges unrelated changes and retains conflict checks for the same edited field. Use stable port identities for selection and removal.

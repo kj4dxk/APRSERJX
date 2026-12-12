@@ -221,3 +221,31 @@ from Focus restored the normal layout; Save home persisted the selected view.
 These keyboard tests use an isolated X11/KWin display in Kubuntu because the host
 VirtualBox keyboard path is unreliable. The visible Wayland checks cover port
 selection/deletion, repeated Apply, compact layout, map symbols and status boundaries.
+
+
+## December 12 selected-station decoded data — 2026.12.12.1000
+
+Greg confirmed the .2300 weather SSID, stable Full-map icons, Home controls,
+Escape, unread summary and compact menu. His remaining request was direct decoded
+data for a selected station. No newer reports from Rob or Don were present.
+
+Station Details now shows received weather and the latest telemetry by full
+identity/SSID, without needing a position or a search through a global report
+list. Weather uses the existing unit preferences; telemetry applies received
+channel names, units, equations and digital sense. Missing fields stay unknown.
+Equal-time telemetry samples prefer the last arrival; out-of-order older samples
+do not replace the latest reading. Changing selection resets the details scroll.
+
+Kubuntu suite: 202 desktop cases, 199 passed and 3 opt-in hardware/public-network
+cases skipped; 106 APRS-core and 2 shared-UI tests pass (307 total passed). The
+initial cold-VM run had a Mic-E reception timeout; three subsequent full runs
+passed with the Mic-E implementation unchanged.
+
+Onscreen in Kubuntu/Wayland: select N1CALL-8 from its map symbol and read decoded
+weather in the right panel; select N1CALL-7 and read sequence 008, named analog
+channels/units and digital bits. Scrolling down then selecting N1CALL-8 restores
+weather at the top. Unit fixtures cover positionless weather, h00 = 100%, metric
+and US units, missing values, engineering equations, bit sense, timestamp ties,
+out-of-order telemetry and SSID isolation. All feed traffic is isolated loopback.
+
+No tester replies or other emails are sent for this release.

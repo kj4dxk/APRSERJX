@@ -21,6 +21,8 @@ import java.util.Locale
  val preferences=remember(revision) {Properties().apply {putAll(model.settings)}}
  val units=DisplayUnits.from(preferences)
  val weather by model.archive.weather.collectAsState()
+ val telemetry by model.archive.telemetry.collectAsState()
+ val definitions by model.archive.definitions.collectAsState()
  val scope=rememberCoroutineScope()
  var call by remember(selected) {mutableStateOf(selected.orEmpty())}
  var feedback by remember {mutableStateOf("")}
@@ -33,6 +35,7 @@ import java.util.Locale
  when(page) {
   "Station"->{
    HelpField(UiHelp.field("Station or object"),call,{call=it.uppercase()},label={HelpText("Station or object")},singleLine=true)
+   StationObservationDetails(stationObservations(call,preferences,weather,telemetry,definitions))
    var nickname by remember(call,revision) {mutableStateOf(TacticalPreferences.aliases(preferences)[call].orEmpty())}
    HelpField(UiHelp.field("Local nickname"),nickname,{nickname=it},label={HelpText("Local nickname")},singleLine=true,modifier=Modifier.fillMaxWidth(),fill=true)
    HelpButton(UiHelp.action("Save nickname"),onClick={

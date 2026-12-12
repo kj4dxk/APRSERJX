@@ -132,3 +132,14 @@ In Focus, opening station details, Sources, location search, the station list or
 messages restores the normal layout so the requested panel is visible. Escape
 closes the active docked tool or restores Focus. Right-click opens the station
 menu without selecting or recentering it; use Locate or Follow deliberately.
+
+## Decoded data for the selected station
+
+Open **Station details** from a station's context menu or click its map symbol.
+Received weather and the latest telemetry appear directly below its callsign,
+with receive times. Weather follows your configured weather units; telemetry
+uses received channel names, units, equations and bit sense when available.
+Missing values are shown as unknown. Data is matched by the full callsign/SSID
+or object name, even when no position has been received. Changing the selected
+station updates these sections. The Weather Reports list and telemetry history
+remain available for broader browsing.

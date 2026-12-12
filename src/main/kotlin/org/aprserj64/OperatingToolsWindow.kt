@@ -68,7 +68,7 @@ import org.aprserjui.SidebarPanel
   }
   ChoiceMenu("Tool",tab,toolSections.map {it.id to it.title},Modifier.fillMaxWidth()){tab=it;result=""}
    if(result.isNotBlank()) HelpText(result,Modifier.padding(vertical=8.dp),color=MaterialTheme.colors.primary)
-   ScrollableForm(Modifier.weight(1f).fillMaxWidth()) {when(tab) {
+   key(selected.takeIf {tab=="Station"}) {ScrollableForm(Modifier.weight(1f).fillMaxWidth()) {when(tab) {
     "GPX import","Satellites","GPS sky","Local sensors","Weather boundaries"->AdvancedTools(model,tab)
     "Frequency","Platforms","Email"->{AdditionalTools(model,tab);if(tab=="Frequency")FrequencyEditor(model)}
     "Station","Radio DX","Direction finding"->TacticalTools(model,selected,tab)
@@ -202,7 +202,7 @@ import org.aprserjui.SidebarPanel
      bulletins.asReversed().forEach {b->HelpText("${b.destination} · ${b.sender} · ${Instant.ofEpochMilli(b.time)}",color=MaterialTheme.colors.primary);HelpText(b.text);Divider()}
     }
     else->{HelpTextButton(UiHelp.action("Dismiss notifications"),onClick={model.activity.dismiss()}){HelpText("Dismiss notifications")};notices.asReversed().forEach {HelpText("${Instant.ofEpochMilli(it.time)}  ${it.text}");Divider()};HelpText("Message and watched-callsign alerts, sound and cooldown settings are under Settings → Notifications.")}
-   }}
+   }}}
  }
 }
 
