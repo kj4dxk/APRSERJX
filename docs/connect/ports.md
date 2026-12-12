@@ -113,3 +113,9 @@ only. A normal station login does not need a second feed to transmit. Connection
 details show per-connection counters; the collapsed summary shows connected
 counts without repeating a single GPS's counters. **Last beacon (any output)**
 does not establish which receiver heard it.
+
+Removing the selected GPS offers **Remove GPS and pause beacons** inside the port
+editor. This clears the GPS selection, chooses fixed position and turns beaconing
+off. Review and confirm the fixed coordinates before enabling beaconing again.
+Removal stays in the draft until Apply; Undo restores the original setup.
+Background window resizing does not invalidate unrelated port edits.

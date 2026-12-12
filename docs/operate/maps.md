@@ -120,3 +120,15 @@ The toolbar shows the active mode as **Map: Basic** or **Map: Full**. Select it 
 Wayland uses the compatible Full map presentation to keep maps inside their panel, including when an older TOML file has `map.snapshot_renderer = false`. The saved preference is retained for use on X11. Focus hides the application controls to give the map more space; **Restore** brings them back.
 
 If GPSD already has the receiver open, choose **GPSD** as the position source. Opening that same device as **Serial GPS** can report busy. A symbolic link to the device does not release it. To use direct NMEA input instead, arrange for GPSD to release that device first; the application does not stop GPSD automatically.
+
+## Preferred Home and Focus
+
+Pan and zoom to your preferred view and select **Save home**. **Home** restores
+that location and zoom; **Me** centers on the current station position. The Home
+view is saved in `map.home_*`, separately from your beacon coordinates and the
+last viewed location.
+
+In Focus, opening station details, Sources, location search, the station list or
+messages restores the normal layout so the requested panel is visible. Escape
+closes the active docked tool or restores Focus. Right-click opens the station
+menu without selecting or recentering it; use Locate or Follow deliberately.

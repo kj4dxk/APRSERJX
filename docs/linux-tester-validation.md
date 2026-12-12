@@ -186,3 +186,38 @@ windows, and recovered weather-input errors clear without dismissing other error
 The full pre-publication Kubuntu Wayland/XWayland suite and installed-package
 map/follow checks must pass before release. GitHub additionally gates publishing
 on Debian, Ubuntu and OpenSUSE package installation checks.
+
+
+## December 11 follow-up candidate 2026.12.11.2300
+
+Mail reviewed through Greg's December 11 14:58 EST report. Don confirmed the
+.0855 update restarted without errors and has not supplied a failing TOML.
+Rob confirmed working GPS and restored size; Greg confirmed D74 station-WX decode
+and MFJ command-mode exit/re-entry. No claim is made to have reproduced Don's
+original file-specific failure.
+
+- Kubuntu full suite: 199 desktop tests (196 pass, 3 opt-in hardware/public-network
+  cases skipped), 106 APRS-core tests and 2 shared-UI tests pass: 304 passed total.
+- Onscreen: delete GPS one, Apply immediately without visiting another tab;
+  delete selected GPS two, explicitly pause beacons, Apply again. Disk TOML
+  retains only the MFJ fixture, fixed position with confirmation false and
+  beaconing disabled. Named confirmations remain inside the port editor.
+- Background layout changes merge with unrelated edits; a concurrent edit to
+  the same key remains a conflict. Unit tests cover repeated Apply, GPS removal
+  and Undo, an independent weather SSID, and Home/last-view separation.
+- Basic and Full app-image map tests display clipped tiles; Full symbols remain
+  pixel-stable across eight clock/status updates. Both renderers follow delayed
+  Seattle/New York fixture positions. A legacy Wayland native-rendering preference
+  also selects compatible presentation and passes the stability check.
+- Documentation build validates 34 chapters, examples and internal links.
+- Radio/GPS fixtures use loopback only; no public APRS or physical RF test traffic.
+
+The built application sent station WX as the configured alternate SSID through
+both a verified loopback APRS-IS server and decoded KISS frames; both retain h00
+for 100% humidity. The configured alternate identity was verified in the input TOML before launch.
+
+Window-level Escape passed in the port editor, Settings and Focus. Opening Sources
+from Focus restored the normal layout; Save home persisted the selected view.
+These keyboard tests use an isolated X11/KWin display in Kubuntu because the host
+VirtualBox keyboard path is unreliable. The visible Wayland checks cover port
+selection/deletion, repeated Apply, compact layout, map symbols and status boundaries.

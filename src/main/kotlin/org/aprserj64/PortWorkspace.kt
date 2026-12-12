@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -49,10 +50,10 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
     val issues=draft.issues()
     LaunchedEffect(port?.id,port?.protocol) {if(port?.protocol !in rawRadioProtocols) wiring=false}
     fun close() {if(draft.dirty) confirm="close" else dismiss()}
-    Window(icon=AppIcon.window,onCloseRequest={close()},title="Ports & connections — APRSERJX",
+    Window(icon=AppIcon.window,onCloseRequest={close()},onPreviewKeyEvent={if(it.type==KeyEventType.KeyDown && it.key==Key.Escape){close();true}else false},title="Ports & connections — APRSERJX",
         state=rememberWindowState(placement=WindowPlacement.Maximized,width=1500.dp,height=940.dp)) {
         ApplicationTheme(model) {
-            Surface(Modifier.fillMaxSize()) {Column(Modifier.fillMaxSize()) {
+            Surface(Modifier.fillMaxSize().onPreviewKeyEvent {if(it.type==KeyEventType.KeyDown && it.key==Key.Escape){close();true}else false}) {Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(24.dp,16.dp),verticalAlignment=Alignment.CenterVertically) {
                     Column {HelpText("Ports & connections",fontSize=25.sp,fontWeight=FontWeight.Bold)
                         HelpText(if(draft.dirty) "Unsaved changes · connections change when you Apply" else "Saved configuration · live port status",color=WorkspaceMuted,fontSize=12.sp)}
@@ -115,16 +116,20 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
                         }
                         Divider(Modifier.fillMaxHeight().width(1.dp))
                         Box(Modifier.width(390.dp).fillMaxHeight().background(WorkspacePanel)) {
-                            if(port!=null) PortInspector(draft,port,statuses.firstOrNull {it.name==draft.savedName(port.id)},
-                                {selected=draft.duplicate(port)}, {draft.remove(port.id);selected=draft.devices.firstOrNull()?.id;wiring=false},
+                            if(port!=null) key(port.id) {PortInspector(draft,port,statuses.firstOrNull {it.name==draft.savedName(port.id)},
+                                {selected=draft.duplicate(port)}, {draft.remove(port.id,pauseGps=true);selected=draft.devices.firstOrNull()?.id;wiring=false},
                                 {wiring=!wiring}, {page="Object routes"},model::queryModem,{onMonitor(draft.savedName(port.id)?:port.name)}) {
-                                    if(!draft.dirty && draft.matchesBaseline(model.settings,model.ports,model.entities)) {
+                                    if(!draft.dirty) {
                                         draft.set(port.id,"enabled",(!port.enabled).toString())
-                                        if(draft.issues().isEmpty() && model.savePreferences(draft.values.properties(),draft.objectProperties(),draft.portProperties())) draft.markSaved()
-                                        else {failure=draft.issues().firstOrNull() ?: model.error.value;draft.undo()}
+                                        try {
+                                            val merged=draft.valuesForApply(model.settings,model.ports,model.entities)
+                                            if(draft.issues().isEmpty() && model.savePreferences(merged,draft.objectProperties(),draft.portProperties())) {
+                                                val name=port.name;draft=PortWorkspaceDraft(model.settings,model.ports,model.entities);selected=draft.devices.firstOrNull {it.name==name}?.id
+                                            } else {failure=draft.issues().firstOrNull() ?: model.error.value;draft.undo()}
+                                        } catch(e:IllegalArgumentException) {failure=e.message.orEmpty();draft.undo()}
                                     }
                                 }
-                            else HelpText("Select a port",Modifier.padding(24.dp))
+                            } else HelpText("Select a port",Modifier.padding(24.dp))
                         }
                     }
                     "Object routes"->ObjectRoutes(draft,Modifier.weight(1f).fillMaxWidth())
@@ -139,9 +144,15 @@ private val WorkspaceMuted: Color @Composable get() = MaterialTheme.colors.onSur
                     HelpText("${draft.devices.size} ports · ${draft.objects.size} objects",color=WorkspaceMuted,modifier=Modifier.weight(1f))
                     HelpTextButton(UiHelp.action("Close"),onClick={close()}) {HelpText("Close")}
                     HelpButton(UiHelp.action("Apply changes"),onClick={
-                        if(!draft.matchesBaseline(model.settings,model.ports,model.entities)) failure="Settings changed in another window. Reload saved settings before applying this draft."
-                        else if(model.savePreferences(draft.values.properties(),draft.objectProperties(),draft.portProperties())) {draft.markSaved();failure="";wiring=false}
-                        else failure="Could not apply. Check the listed settings and that the application folder is writable."
+                        try {
+                            val name=port?.name
+                            val merged=draft.valuesForApply(model.settings,model.ports,model.entities)
+                            if(model.savePreferences(merged,draft.objectProperties(),draft.portProperties())) {
+                                draft=PortWorkspaceDraft(model.settings,model.ports,model.entities)
+                                selected=draft.devices.firstOrNull {it.name==name}?.id ?: draft.devices.firstOrNull()?.id
+                                failure="";wiring=false
+                            } else failure="Could not apply. Check the listed settings and folder write access."
+                        } catch(e:IllegalArgumentException) {failure=e.message.orEmpty()}
                     },enabled=draft.dirty && issues.isEmpty()) {HelpText("Apply changes")}
                 }
             } }
@@ -221,7 +232,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
                 curve(servicePoint(1,18),servicePoint(2,-8),palette.receive,true,bend=810.dp.toPx(),endLeft=true)
                 curve(servicePoint(2,8),servicePoint(1,28),palette.send,true,bend=835.dp.toPx(),endLeft=true)
             }
-            draft.devices.forEachIndexed {index,p->
+            draft.devices.forEachIndexed {index,p->key(p.id) {
                 val status=statuses.firstOrNull {it.name==draft.savedName(p.id)}
                 val target=wiring && p.canTransmit && p.protocol in rawRadioProtocols
                 Surface(Modifier.offset(20.dp,(26+index*116).dp).size(250.dp,100.dp).clickable(enabled=!wiring || target) {select(p)},
@@ -234,6 +245,7 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
                         if(status!=null) HelpText("RX ${status.received} · TX ${status.transmitted}",fontSize=10.sp,color=WorkspaceMuted)
                     }
                 }
+            }
             }
             services.forEachIndexed {index,title->
                 Surface(Modifier.offset(490.dp,(serviceTop+index*122).dp).size(280.dp,110.dp),shape=RoundedCornerShape(12.dp),color=WorkspacePanel) {
@@ -482,7 +494,15 @@ private fun wires(draft: PortWorkspaceDraft,p: PortDraft,palette: WireColors): L
         HelpField(UiHelp.field("Name"),name,{name=it},label={HelpText("Name")},singleLine=true)
         HelpText("GPS, object and digipeater references follow the new name.",Modifier.padding(top=12.dp),fontSize=12.sp)
     }},confirmButton={HelpTextButton(UiHelp.action("Rename"),onClick={draft.rename(port.id,name.trim());rename=false},enabled=name.trim().isNotEmpty() && name.trim().length<=64 && draft.devices.none {it.id!=port.id && it.name==name.trim()}) {HelpText("Rename")}},dismissButton={HelpTextButton(UiHelp.action("Cancel"),onClick={rename=false}) {HelpText("Cancel")}})
-    if(delete) AlertDialog(onDismissRequest={delete=false},title={HelpText("Remove ${port.name}?")},text={HelpText("Its wires will be removed. Routes with no remaining output are disabled. If this is your GPS source, choose a replacement before applying. You can undo this change.")},confirmButton={HelpTextButton(UiHelp.action("Remove"),onClick={delete=false;remove()}) {HelpText("Remove")}},dismissButton={HelpTextButton(UiHelp.action("Keep port"),onClick={delete=false}) {HelpText("Keep port")}})
+    if(delete) Surface(Modifier.fillMaxWidth(),border=BorderStroke(1.dp,MaterialTheme.colors.primary)) {
+        Column(Modifier.padding(12.dp)) {
+            HelpText("Remove ${port.name}?",fontWeight=FontWeight.Bold)
+            val gps=draft.values["position.source"]=="port" && draft.values["position.port_name"]==port.name
+            HelpText(if(gps) "Removing your selected GPS switches to fixed position and pauses beaconing. Confirm your fixed coordinates before enabling beacons. You can undo this change." else "Its wires will be removed. Routes with no remaining output are disabled. You can undo this change.")
+            Row {HelpTextButton("Confirm removal of ${port.name}",onClick={delete=false;remove()}) {HelpText(if(gps) "Remove GPS and pause beacons" else "Remove ${port.name}")}
+                HelpTextButton("Cancel removal",onClick={delete=false}) {HelpText("Keep port")}}
+        }
+    }
 }
 
 @Composable private fun DigiRules(port: PortDraft,change: (List<String>)->Unit) {

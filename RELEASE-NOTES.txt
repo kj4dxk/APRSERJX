@@ -1,3 +1,13 @@
+2026.12.11.2300
+
+- Keep port/settings edits independent of background window-layout changes. Apply merges unrelated changes and retains conflict checks for the same edited field. Use stable port identities for selection and removal.
+- Remove a selected GPS with an explicit in-window confirmation that switches to fixed position and pauses beaconing. No stale fixed coordinates are transmitted automatically; Undo restores the prior setup.
+- Support a separate weather station callsign/SSID under the same base call, preserving conventional station WX decoding. Blank uses your normal station identity.
+- Keep Full-map station symbols and labels stable above Wayland snapshots while retaining trails, packet paths and shapes. Right-click opens a menu without also triggering station selection. Selecting a different station stops existing Follow; explicit Follow/Locate actions remain available.
+- Save a preferred Home location and zoom separately from Me and the last map view. Home/Save home/Me are on the map toolbar.
+- Make compact controls share the ribbon's wrapping row, remove duplicate connection text there, show unread counts on Messages, and suppress the empty Show messages strip. Outline connection status separately from station rows.
+- Opening tools, station details or hidden station/message panes restores the normal layout from Focus. Escape closes docked panels/settings/ports or restores Focus.
+
 2026.12.11.0855
 
 - Automatically import recognized older desktop TOML representations, including quoted numeric/boolean values, JSON string lists and BOM-marked Unicode files. Validate the entire converted setup first, preserve extensions and an exact original backup, and report conversion inside the main window. Invalid or ambiguous files remain untouched.

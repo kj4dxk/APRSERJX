@@ -5,6 +5,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -29,9 +30,9 @@ import kotlinx.serialization.json.*
     var failure by remember {mutableStateOf("")}
     fun properties(values: Map<String,String>)=Properties().apply {values.forEach {(key,value)->setProperty(key,value)}}
     val bounds=remember {windowBounds(1000,790)}
-    DialogWindow(icon=AppIcon.window,onCloseRequest=dismiss,title="Settings",state=rememberDialogState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
+    DialogWindow(icon=AppIcon.window,onCloseRequest=dismiss,onPreviewKeyEvent={if(it.type==KeyEventType.KeyDown && it.key==Key.Escape){dismiss();true}else false},title="Settings",state=rememberDialogState(position=bounds.composePosition,width=bounds.width.dp,height=bounds.height.dp)) {
         LaunchedEffect(initialSection,requestId) {window.toFront();window.requestFocus()}
-        MaterialTheme(colors=MaterialTheme.colors) {Surface {Column(Modifier.fillMaxSize().padding(18.dp)) {
+        MaterialTheme(colors=MaterialTheme.colors) {Surface {Column(Modifier.fillMaxSize().onPreviewKeyEvent {if(it.type==KeyEventType.KeyDown && it.key==Key.Escape){dismiss();true}else false}.padding(18.dp)) {
             HelpText("Settings",style=MaterialTheme.typography.h5)
             HelpText(model.directory.resolve("settings.toml").toString(),fontSize=12.sp)
             updateContent()
@@ -110,9 +111,9 @@ import kotlinx.serialization.json.*
                 HelpTextButton(UiHelp.action("Cancel"),onClick=dismiss) {HelpText("Cancel")}
                 HelpButton(UiHelp.action("Save"),onClick={
                     try {
-                        val props=properties(values); val entityProps=objects.map {properties(it)}
+                        val props=properties(mergePreferenceEdits(baselineSettings,values.toMap(),model.settings.entriesMap())); val entityProps=objects.map {properties(it)}
                         BeaconConfiguration(props,entityProps); ServicePreferences.validate(props)
-                        if(model.settings.entriesMap()!=baselineSettings || model.ports.map {it.entriesMap()}!=baselinePorts || model.entities.map {it.entriesMap()}!=baselineObjects)
+                        if(model.ports.map {it.entriesMap()}!=baselinePorts || model.entities.map {it.entriesMap()}!=baselineObjects)
                             failure="Settings changed in another window. Close and reopen this editor before saving."
                         else if(model.savePreferences(props,entityProps)) dismiss() else failure="Check settings and folder write access."
                     } catch(error: Exception) {failure=error.message ?: "Check the selected options, numbers, coordinates and object names."}

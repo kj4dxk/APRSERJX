@@ -47,6 +47,7 @@ object ServicePreferences {
         TileTemplates.normalize(values)
         fun decimal(key: String)=values.getProperty("map.$key").toDouble()
         require(decimal("minimum_zoom") in 0.0..24.0 && decimal("maximum_zoom") in decimal("minimum_zoom")..24.0)
+        if(values.getProperty("map.home_enabled","false").toBoolean()) MapHome.view(values)
         require(decimal("initial_zoom") in decimal("minimum_zoom")..decimal("maximum_zoom"))
         require(values.getProperty("map.tile_size").toInt() in listOf(256,512))
         require(values.getProperty(TILE_RESOLUTION_KEY,"windows") in tileResolutionOptions) {"Choose a valid tile resolution"}

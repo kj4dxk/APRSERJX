@@ -24,6 +24,10 @@ tile_size = 256
 minimum_zoom = 0
 maximum_zoom = 18
 initial_zoom = 12.0
+home_enabled = false
+home_latitude = 0.0
+home_longitude = 0.0
+home_zoom = 12.0
 cache_megabytes = 512
 maximum_fps = 30
 online_enabled = true
@@ -385,6 +389,7 @@ radar_opacity = 0.6
 
 [weatherstation]
 report_type = "station"
+callsign = ""
 wxnow_zone = "local"
 enabled = false
 source = "file"

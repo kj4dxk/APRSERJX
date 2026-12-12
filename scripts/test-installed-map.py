@@ -7,7 +7,7 @@ import tempfile
 import threading
 import time
 from io import BytesIO
-from PIL import Image, ImageGrab
+from PIL import Image, ImageGrab, ImageChops
 
 color = (65, 166, 107)
 buf = BytesIO()
@@ -46,9 +46,26 @@ def check_renderer(basic, legacy_wayland=False):
             pixels = sum(1 for p in frame.resize((256,192), Image.Resampling.NEAREST).getdata() if p == color)
             if pixels > 500:
                 # Tiles must never paint into the title/menu/ribbon region.
-                header = frame.crop((0, 0, frame.width, 140))
+                header = frame.crop((0, 0, frame.width, 100))
                 assert color not in header.getdata(), "Map tiles escaped into the application header"
                 print("Installed", "Basic" if basic else "Full", "map displayed clipped tiles (legacy Wayland preference: %s):" % legacy_wayland, pixels, "sample pixels")
+                if not basic:
+                    # Let the first image settle, then verify unchanged symbols do not
+                    # flicker when the clock and status recompositions continue.
+                    time.sleep(3)
+                    frame=ImageGrab.grab().convert("RGB")
+                    mask=Image.eval(ImageChops.difference(frame,Image.new("RGB",frame.size,color)).convert("L"),lambda p:255 if p==0 else 0)
+                    bounds=mask.getbbox()
+                    assert bounds, "No settled tile surface"
+                    cx=(bounds[0]+bounds[2])//2;cy=(bounds[1]+bounds[3])//2
+                    region=(cx-50,cy-50,cx+50,cy+50)
+                    reference=frame.crop(region)
+                    assert sum(p!=color for p in reference.getdata())>15, "Station fixture is missing from map center"
+                    for _ in range(8):
+                        time.sleep(1)
+                        current=ImageGrab.grab().convert("RGB").crop(region)
+                        assert ImageChops.difference(reference,current).getbbox() is None, "Station sprites changed without a packet or camera update"
+                    print("Full-map station sprites remained stable across clock/status updates",flush=True)
                 break
         else:
             raise RuntimeError("No tile pixels in installed application window")

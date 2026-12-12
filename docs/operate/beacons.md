@@ -55,3 +55,9 @@ weather sensor, and supply its object name. Older explicitly named weather objec
 retain that selection during TOML conversion. Weather input checks identify the
 selected report type. Station weather uses the weather symbol and APRS weather
 fields; 100% humidity is transmitted as `h00`.
+
+For station WX under a separate SSID, set **Weather station callsign/SSID** to
+your base call with the desired suffix, for example `N0CALL-15`. Blank uses the
+station identity. This does not change your APRS-IS login or ordinary beacons.
+Choose station report type for conventional WX decoding; object mode deliberately
+sends a named object.

@@ -40,6 +40,7 @@ object AdvancedPreferences {
   BeaconField("weatherstation.interval_seconds","Weather transmit interval (seconds)","600",SettingKind.INTEGER),
   BeaconField("weatherstation.route","Weather outputs","is",choices=listOf("is","rf","both")),
   BeaconField("weatherstation.object","Weather object name (used only with object report type)",""),
+  BeaconField("weatherstation.callsign","Weather station callsign/SSID (blank: my station)",""),
   BeaconField("weatherstation.report_type","Weather report type (station: Kenwood WX; object: named remote sensor)","station",choices=listOf("station","object")),
   BeaconField("telemetry.input_file","External telemetry JSON file","data/telemetry.json"),
   BeaconField("telemetry.input_age_seconds","Maximum external telemetry age (seconds)","120",SettingKind.INTEGER),
@@ -64,6 +65,7 @@ object AdvancedPreferences {
   require(names(p.getProperty("platforms.entries")).all {'=' in it && it.substringBefore('=').matches(Regex("[A-Z0-9]{2,6}")) && it.length<=100})
   require(n("weatherstation.maximum_age_seconds") in 10..86400 && n("weatherstation.interval_seconds") in 60..86400)
   require(n("telemetry.input_age_seconds") in 1..86400)
+  if(p.getProperty("weatherstation.callsign", "").isNotBlank()) weatherStationCall(p,p.getProperty("callsign").trim().uppercase())
   require(p.getProperty("weatherstation.object").let {it.isEmpty() || it.length in 3..9 && it.all {c->c.code in 32..126}})
   require(p.getProperty("alerts.proximity_km").toDouble() in 0.0..40075.0 && n("alerts.lost_minutes") in 0..1440)
   names(p.getProperty("multitrack.views")).forEach {entry->

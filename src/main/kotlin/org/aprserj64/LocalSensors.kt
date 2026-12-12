@@ -60,7 +60,7 @@ object LocalSensors {
   val p=model.settings
   val position=model.beaconState.value.position?.takeIf {it.current}?:error("Weather needs a current position")
   val name=if(p.getProperty("weatherstation.report_type")=="object")p.getProperty("weatherstation.object").also {require(it.isNotBlank()) {"Enter the remote weather object's name, or select station weather reports"}} else ""
-  return weatherPacket(model.account.value,position,weather,name) {format->model.stationBeaconFormat(format.copy(messaging=p.getProperty("beacon.messaging","true").toBoolean()),now)}
+  return weatherPacket(weatherStationCall(p,model.account.value),position,weather,name) {format->model.stationBeaconFormat(format.copy(messaging=p.getProperty("beacon.messaging","true").toBoolean()),now)}
  }
 }
 
@@ -70,4 +70,10 @@ internal fun weatherPacket(call:String,position:BeaconPosition,weather:AprsWeath
  val fields=WxNow.weatherFields(weather)
  return if(name.isBlank())BeaconPackets.position(call,position,format,fields)
  else BeaconPackets.entity(call,name,false,true,position,format,fields)
+}
+
+internal fun weatherStationCall(settings:java.util.Properties,account:String):String {
+ val call=settings.getProperty("weatherstation.callsign","").trim().uppercase().ifBlank {account}
+ require(AprsProtocol.validCallsign(call) && call.substringBefore('-')==account.substringBefore('-')) {"Use your station callsign with an optional weather SSID"}
+ return call
 }

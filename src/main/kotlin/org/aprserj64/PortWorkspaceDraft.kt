@@ -49,6 +49,10 @@ internal class PortWorkspaceDraft(settings: Properties, ports: List<Properties>,
     fun markSaved() {baseline=snapshot();undo.clear();redo.clear()}
     fun matchesBaseline(settings: Properties, ports: List<Properties>, objects: List<Properties>)=
         settings.entriesMap()==baseline.values && ports.map {it.entriesMap()}==baseline.ports.map {it.second} && objects.map {it.entriesMap()}==baseline.objects
+    fun valuesForApply(settings:Properties, ports:List<Properties>, entities:List<Properties>):Properties {
+        require(ports.map {it.entriesMap()}==baseline.ports.map {it.second} && entities.map {it.entriesMap()}==baseline.objects) {"Port or object settings changed elsewhere. Reload saved settings before applying."}
+        return mergePreferenceEdits(baseline.values,values.toMap(),settings.entriesMap()).properties()
+    }
     fun uniqueName(base: String): String {
         if(devices.none {it.name==base}) return base
         var suffix=2;while(devices.any {it.name=="$base $suffix"}) suffix++
@@ -73,12 +77,15 @@ internal class PortWorkspaceDraft(settings: Properties, ports: List<Properties>,
             objects.forEach {obj->obj["ports"]=encodedNames(names(obj["ports"]).map {if(it==old) newName else it})}
         }
     }
-    fun remove(id: String) {
+    fun remove(id: String, pauseGps: Boolean=false) {
         val port=devices.first {it.id==id}
         change {
             devices.remove(port)
             // Do not fall back silently to an unrelated static location or broaden an RF route.
-            if(values["position.source"]=="port" && values["position.port_name"]==port.name) values["position.port_name"]=""
+            if(values["position.source"]=="port" && values["position.port_name"]==port.name) {
+                values["position.port_name"]=""
+                if(pauseGps) {values["position.source"]="fixed";values["position.fixed_confirmed"]="false";values["beacon.enabled"]="false"}
+            }
             devices.forEach {p->val before=names(p.values["digi_outputs"])
                 if(port.name in before) {val after=before-port.name;p.values["digi_outputs"]=encodedNames(after);if(after.isEmpty()) p.values["digipeater"]="false"}}
             val digitalBefore=names(values["digital.ports"])

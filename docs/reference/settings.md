@@ -51,6 +51,10 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | `map.minimum_zoom` | `0` | minimum zoom |
 | `map.maximum_zoom` | `18` | maximum zoom |
 | `map.initial_zoom` | `12.0` | initial zoom |
+| `map.home_enabled` | `false` | home enabled |
+| `map.home_latitude` | `0.0` | home latitude |
+| `map.home_longitude` | `0.0` | home longitude |
+| `map.home_zoom` | `12.0` | home zoom |
 | `map.cache_megabytes` | `512` | cache megabytes |
 | `map.maximum_fps` | `30` | maximum fps |
 | `map.online_enabled` | `true` | online enabled |
@@ -439,6 +443,7 @@ Each `[[aprs.servers]]` entry is a separate record. The example contains 12 entr
 | Key | Example default | Meaning / UI label |
 | --- | --- | --- |
 | `weatherstation.report_type` | `"station"` | Weather report type (station: Kenwood WX; object: named remote sensor) |
+| `weatherstation.callsign` | `""` | Weather station callsign/SSID (blank: my station) |
 | `weatherstation.wxnow_zone` | `"local"` | wxnow timestamp time zone |
 | `weatherstation.enabled` | `false` | Transmit local weather |
 | `weatherstation.source` | `"file"` | Weather input |
