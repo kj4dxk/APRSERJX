@@ -1,3 +1,9 @@
+2026.12.15.0750
+
+- Match the Windows update workflow: Check for updates in Help, About or Settings search checks release information first, then offers Install and restart or Cancel in the main information ribbon.
+- Show download size and percentage, support cancelling checks and downloads, and report stalled downloads, verification failures and retry instructions inside the same window. Verify the official package's SHA-256 before activation.
+- Save the current window and map layout before restarting into the verified package. Keep the same settings and data, retain Restart now/Later recovery choices, and launch the replacement independently when the old app runs in a desktop-session service.
+
 2026.12.15.0700
 
 - Installed Linux packages keep settings, data, caches and updates together in ~/APRSERJX beside its launcher. Move the former hidden data folder there on first normal launch, retaining an old-path compatibility link. Explicit profile overrides and writable portable launchers remain supported. Help → About displays the active settings path with Open folder and Copy path actions.

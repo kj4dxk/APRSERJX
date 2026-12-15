@@ -41,7 +41,9 @@ Close the application and copy the **whole portable folder** for a straightforwa
 
 ## Update or run another instance
 
-Choose **Help → Update from GitHub**. APRSERJX downloads the current package, verifies GitHub's SHA-256 digest, extracts it into the profile's `.updates` directory, and restarts. Settings and user data stay in the same profile. Debian installations use the `.deb`; RPM installations use the `.rpm` and need `rpm2cpio` and `cpio`. The system package does not need to be replaced for an in-app update.
+Choose **Help → Check for updates**, use the same action in **About**, or search Settings for **update**. Checking reads release information without downloading a package. When a newer stable version is available, choose **Install and restart** or **Cancel** in the information ribbon. Download progress, verification, errors and retry choices stay in that ribbon; **Cancel update** stops an active check or download. A stalled download reports an error and can be retried.
+
+After confirmation, APRSERJX downloads the package, verifies GitHub's SHA-256 digest, prepares it in the profile's `.updates` directory, saves the current window/map layout and restarts automatically. Settings and user data stay in the same profile. If a verified update is already prepared or restart fails, **Restart now** retries it and **Later** uses it on the next application launch. Debian installations use the `.deb`; RPM installations use the `.rpm` and need `rpm2cpio` and `cpio`. The system package does not need to be replaced for an in-app update.
 
 For a second simultaneous instance, use a separate folder and suitable account/SSID/device assignments. The launcher locks `data/running.lock` within one folder to protect its data; it does not globally prohibit multiple installations.
 

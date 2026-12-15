@@ -287,3 +287,42 @@ beaconing still disabled. Both DEB and RPM build locally; the release workflow
 additionally gates publication on Debian, Ubuntu and OpenSUSE installation checks.
 
 No tester replies or other emails are sent for this release.
+
+## December 15 Windows-style Linux updater — 2026.12.15.0750
+
+Compared the latest Windows updater and the shared UpdateRibbon against Linux.
+Linux previously started downloading on Check and did not offer download progress
+or cancellation. It now checks metadata first, asks Install and restart/Cancel,
+reports progress and verification in the shared ribbon, and restarts automatically
+after saving the current layout. Errors remain in-window and can be retried.
+
+Kubuntu full suite: 213 desktop cases (208 passed, 5 existing optional cases
+skipped), 106 core and 2 shared UI cases: 316 passed total. New regressions cover
+metadata-only checking, official DEB/RPM selection, checksum requirements,
+download progress, incomplete/stalled reads, prompt cancellation, activation
+only after verification, and replacement of incomplete staging directories.
+
+Onscreen on the permanent Kubuntu VM, using a private older-version fixture and
+an isolated X11/KWin display: cancelled a delayed check, declined installation,
+cancelled an active download, rejected a deliberately wrong checksum, then
+retried with the correct checksum and downloaded the actual public .0700 DEB.
+The app restarted into .0700 with the same profile, disabled connections and
+beaconing, dark theme, maximized window and a sentinel data file intact. No
+package was downloaded before confirmation and no cancelled or failed update
+was activated. Visible Wayland checks also showed confirmation and progress.
+
+The first restart exposed a service-lifecycle bug: the replacement inherited
+the old app's service and was killed when it ended. A replacement now starts in
+its own transient desktop-session service when required; the onscreen retry
+verified that the new process survives. Startup waits by the previous PID so
+independent service launches can still wait for the old profile owner to exit.
+The isolated X11 compositor was disabled to obtain correct screenshots; this
+was test-display setup, not a change to application rendering defaults.
+
+The .0750 candidate's Settings search finds both Check for updates and Updates;
+the search action reports installed/latest versions in its existing window.
+A final build while the extra map window was running hit the existing history
+restoration test's five-second wait for a fresh station. After closing the extra
+display, the unchanged complete test suite passed again; no updater test failed.
+
+No emails are sent.

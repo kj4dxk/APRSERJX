@@ -27,6 +27,11 @@ class LinuxUpdatesTest {
             assertFalse(Files.exists(updates.resolve(version)))
             val sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(deb)))
             LinuxUpdates.installVerifiedPackage(deb,tmp,updates,version,"sha256:"+sha)
+            // Repair an incomplete prior staging attempt rather than activating it.
+            val installed=updates.resolve(version).resolve("opt/aprserjx/bin/aprserjx")
+            Files.writeString(installed,"broken staging")
+            LinuxUpdates.installVerifiedPackage(deb,tmp,updates,version,"sha256:"+sha)
+            assertTrue(Files.readString(installed).startsWith("#!/bin/sh"))
             Files.writeString(updates.resolve("active"),version)
             assertTrue(LinuxUpdates.launchInstalled(home,arrayOf("demo argument")))
             val result=home.resolve("launched")

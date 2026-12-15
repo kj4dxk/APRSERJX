@@ -78,8 +78,12 @@ private val Muted:Color @Composable get()=if(MaterialTheme.colors.isLight)Color(
 
 @OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
 fun main(args: Array<String>) {
-    val parent = ProcessHandle.current().parent().orElse(null)
-    if (parent != null && parent.pid().toString() == System.getenv("APRSERJX_WAIT_PID")) parent.onExit().join()
+    val waitPid=System.getenv("APRSERJX_WAIT_PID")?.toLongOrNull()
+    if(waitPid!=null && waitPid!=ProcessHandle.current().pid()) {
+        val previous=ProcessHandle.of(waitPid).orElse(null)
+        try {previous?.onExit()?.get(90,java.util.concurrent.TimeUnit.SECONDS)}
+        catch(_:java.util.concurrent.TimeoutException){System.err.println("Update restart timed out waiting for the previous application to close.");return}
+    }
     val home = PortableHome.resolve()
     if (LinuxUpdates.launchInstalled(home, args)) return
     if ("--full-feed-worker" in args) { PortableHome.prepare(home); unattendedFeed(home); return }
@@ -139,14 +143,17 @@ fun main(args: Array<String>) {
                 }}
             } else ApplicationTheme(model) {
                 CompositionLocalProvider(LocalLocationModel provides model) {
-                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args,escape) { captureWindow[0]();if(model.saveLastMapView()) {qaMetrics?.cancel();model.close();exitApplication()} } } }
+                    Surface(Modifier.fillMaxSize()) { LinuxMapHost(window,model.settings.getProperty("map.snapshot_renderer","true").toBoolean()) { App(model, args,escape) {launch->
+                        captureWindow[0]()
+                        if(model.saveLastMapView() && launch()) {qaMetrics?.cancel();model.close();exitApplication();true} else false
+                    } } }
                 }
             }
         }
     }
 }
 
-@Composable private fun App(model: AppModel, args: Array<String>, escape:EscapeAction, closeForUpdate: () -> Unit) {
+@Composable private fun App(model: AppModel, args: Array<String>, escape:EscapeAction, closeForUpdate: (()->Boolean)->Boolean) {
     val dock=remember {DockState<String>()}
     var locationPanel by dock.flag("Location")
     var historyPanel by dock.flag("History")
@@ -250,6 +257,9 @@ fun main(args: Array<String>) {
     var updateReady by remember { mutableStateOf(false) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateStatus by remember { mutableStateOf("") }
+    var updateAvailable by remember {mutableStateOf<LinuxUpdateRelease?>(null)}
+    var updateJob by remember {mutableStateOf<kotlinx.coroutines.Job?>(null)}
+    var updateToken by remember {mutableStateOf(Any())}
     var about by remember { mutableStateOf(false) }
     var preferences by remember { mutableStateOf(false) }
     var preferencesPage by remember {mutableStateOf("Position")}
@@ -261,24 +271,56 @@ fun main(args: Array<String>) {
     var portWorkspace by remember {mutableStateOf(false)}
     fun checkUpdates() {
         if(updateBusy)return
+        if(updateReady){updateStatus="A verified update is ready. Restart now or choose Later.";return}
+        updateAvailable=null
         updateBusy=true;updateStatus="Checking GitHub for a newer release…"
-        scope.launch {
+        updateJob=scope.launch {
             try {
-                val updated=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    LinuxUpdates.installLatest(model.directory,args,model.settings.getProperty("services.release_api_url"),restart=false)
+                val release=kotlinx.coroutines.runInterruptible(kotlinx.coroutines.Dispatchers.IO) {
+                    LinuxUpdates.checkLatest(model.settings.getProperty("services.release_api_url"))
                 }
-                updateReady=updated
-                updateStatus=if(updated) "Update downloaded and verified. Restart now or use it next time the app starts." else "You have the latest version."
-            } catch(e:Exception){updateStatus=e.message ?: "Update failed."}
-            finally {updateBusy=false}
+                if(release.version<=AppVersion.value)updateStatus="No newer stable release is available. Installed: ${AppVersion.value} · Latest: ${release.version}"
+                else if(LinuxUpdates.isStaged(model.directory,release)) {
+                    LinuxUpdates.activate(model.directory,release);updateReady=true
+                    updateStatus="Verified update ${release.version} is ready. Restart now or choose Later."
+                } else {updateAvailable=release;updateStatus="Version ${release.version} is available."}
+            } catch(_:kotlinx.coroutines.CancellationException){updateStatus="Update cancelled. Still running ${AppVersion.value}."}
+            catch(e:Exception){updateStatus="Unable to check for updates: "+(e.message ?: "Check your connection and try again.")}
+            finally {updateBusy=false;updateJob=null}
         }
     }
     fun restartUpdate() {
-        try {check(LinuxUpdates.launchInstalled(model.directory,args,waitForExit=true));updateReady=false;closeForUpdate()}
-        catch(e:Exception){updateReady=false;updateStatus=e.message ?: "Unable to restart the update."}
+        try {
+            updateStatus="Restarting with the verified update…"
+            if(closeForUpdate {check(LinuxUpdates.launchInstalled(model.directory,args,waitForExit=true)){"Unable to start the updated application."};true})updateReady=false
+            else updateStatus=model.error.value.ifBlank {"The update is ready. Save your settings, then choose Restart now."}
+        } catch(e:Exception){updateStatus=e.message ?: "Unable to restart the update. Try Restart now again or choose Later."}
+    }
+    fun installUpdate() {
+        val release=updateAvailable?:return
+        if(updateBusy)return
+        updateAvailable=null;updateBusy=true;updateStatus="Downloading ${release.version}…"
+        val token=Any();updateToken=token
+        updateJob=scope.launch {
+            try {
+                kotlinx.coroutines.runInterruptible(kotlinx.coroutines.Dispatchers.IO) {
+                    LinuxUpdates.downloadAndVerify(model.directory,release) {message->scope.launch {if(updateToken===token && updateBusy)updateStatus=message}}
+                }
+                LinuxUpdates.activate(model.directory,release)
+                updateReady=true;updateBusy=false;updateStatus="Update downloaded and verified."
+                restartUpdate()
+            } catch(_:kotlinx.coroutines.CancellationException){updateStatus="Update cancelled. Still running ${AppVersion.value}."}
+            catch(e:Exception){updateStatus="Update failed: "+(e.message ?: "Check your connection and try again.")}
+            finally {if(updateToken===token)updateToken=Any();updateBusy=false;updateJob=null}
+        }
+    }
+    fun cancelUpdate() {
+        updateAvailable=null
+        if(updateBusy){updateStatus="Cancelling update…";updateJob?.cancel()}
+        else updateStatus="Update cancelled. Still running ${AppVersion.value}."
     }
     val updateContent:@Composable ()->Unit = {
-        UpdateRibbon(updateStatus,updateBusy,ready=updateReady,onRestart=::restartUpdate,
+        UpdateRibbon(updateStatus,updateBusy,available=updateAvailable?.version,ready=updateReady,onInstall=::installUpdate,onRestart=::restartUpdate,onCancel=::cancelUpdate,
             onDismiss={updateReady=false;updateStatus=""})
     }
     fun navigate(destination:String) {
