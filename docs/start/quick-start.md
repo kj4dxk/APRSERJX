@@ -3,7 +3,7 @@
 ## Install on Linux
 
 1. Download the amd64 Debian package from the [latest release](https://github.com/kj4dxk/APRSERJX/releases/latest). From the download directory run `sudo apt install ./aprserjx_*.deb`.
-2. Open APRSERJX from the applications menu or run `/opt/aprserjx/bin/aprserjx`. Settings and data are kept under `~/.local/share/aprserjx` by default.
+2. Open APRSERJX from the applications menu or run `/opt/aprserjx/bin/aprserjx`. Installed packages keep settings and data in the visible `~/APRSERJX` folder beside its `aprserjx` launcher. Existing `~/.local/share/aprserjx` data moves there automatically on the first normal launch when the new folder does not exist. An explicit `APRSERJX_HOME` override is retained. Help → About shows the actual settings path and offers Open settings folder and Copy settings path.
 3. Open **Settings → My position**. Check the selected position source and coordinates **before connecting with a transmitting account**. The seeded fixed location is in Florida; it is not automatically your location.
 4. Select **Settings → Beaconing** and review **Beaconing enabled**, **Beacon to APRS-IS** and **Beacon to RF ports**. Beaconing starts enabled by default. Select **Save** when finished.
 

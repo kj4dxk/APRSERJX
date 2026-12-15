@@ -248,4 +248,42 @@ weather at the top. Unit fixtures cover positionless weather, h00 = 100%, metric
 and US units, missing values, engineering equations, bit sense, timestamp ties,
 out-of-order telemetry and SSID isolation. All feed traffic is isolated loopback.
 
+## December 15 portable settings, objects and window placement — 2026.12.15.0700
+
+Kubuntu: 207 desktop cases (202 passed, 5 existing opt-in hardware/capture/network
+cases skipped), 106 APRS-core cases and 2 shared-UI cases: 310 passed total.
+Regression coverage includes original-profile migration, old updater home
+overrides, no-overwrite handling, window coordinates/maximized state, unset
+disabled objects, transactional movement, overlapping symbols and weather identity
+changes/expiry. The first weather regression fixture had an incorrect sample
+field and then an unset account identity; both fixtures were corrected before the
+passing full run.
+
+Visible Kubuntu/Wayland: New object opens with no location; choosing a map point
+fills coordinates; right-clicking overlapping own-station/TESTOBJ/TESTTWO symbols
+offers all identities before their action menus. Move object, Choose from map,
+Save writes the chosen coordinates and preserves the other object. Help → About
+shows the active TOML path and Open settings folder opens that directory in
+Dolphin. The map attribution no longer overlaps the object editor's Save button.
+
+An isolated Kubuntu X11/KWin display verifies text entry, creating TESTNEW, dragging
+its symbol, saving the exact resulting coordinates to TOML, then dragging it again
+and cancelling without changing the saved object. VirtualBox's host input path
+does not reliably forward drag gestures, so the X11 test supplies those gestures.
+No public APRS or RF output is enabled in these profiles.
+
+The X11/KWin lifecycle test resizes and moves the real application, sends its normal
+window-close event, reopens it and compares the actual client geometry. Both runs
+report x=510, y=58, width=1050, height=760; TOML retains normal-frame coordinates
+and dimensions without repeated border drift. Bounds and maximized preservation
+also have unit coverage.
+
+Installing the candidate DEB in the permanent Kubuntu VM and launching without a
+profile override moves the former hidden profile into ~/APRSERJX. Every original
+TOML value is retained (new object defaults are added), both SQLite databases and
+the launcher remain present, and the old directory becomes a compatibility link.
+The installed .0700 application opens its map normally with connections and
+beaconing still disabled. Both DEB and RPM build locally; the release workflow
+additionally gates publication on Debian, Ubuntu and OpenSUSE installation checks.
+
 No tester replies or other emails are sent for this release.

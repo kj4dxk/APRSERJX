@@ -6,6 +6,7 @@ import org.aprsfoundation.core.*
 
 object FeaturePreferences {
  val fields=LinuxDisplayPreferences.fields+AdvancedPreferences.fields+AdditionalPreferences.fields+TacticalPreferences.fields+listOf(
+  BeaconField("weather.label_age_minutes","Weather label maximum age (minutes)","30",SettingKind.INTEGER),
   BeaconField("connectivity.failover","Try other saved APRS-IS presets on failure","false",SettingKind.BOOLEAN),
   BeaconField("connectivity.aprs_is_adapter","APRS-IS adapter","auto"),
   BeaconField("connectivity.tcp_device_adapter","TCP devices adapter","auto"),
@@ -64,6 +65,7 @@ object FeaturePreferences {
   BeaconField("alerts.minimum_seconds","Minimum sound interval","30",SettingKind.INTEGER)
  )
  fun validate(p: Properties) {
+  require(p.getProperty("weather.label_age_minutes").toLong() in 1..1440) {"Weather label age must be between 1 and 1440 minutes."}
   LinuxDisplayPreferences.validate(p)
   NetworkResource.entries.forEach { resource ->
    val selection=p.getProperty(resource.key,AUTO_ADAPTER)

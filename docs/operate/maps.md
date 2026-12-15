@@ -1,5 +1,13 @@
 # Maps, stations and offline use
 
+## Create and move local objects
+
+Right-click an empty map location and choose **Create object here**, or select **New object** on the map toolbar and **Choose from map**. New objects have no location until you choose one and start disabled. Enter a unique 3–9 character name, review the position and choose **Save**. Configure symbol, routing and timing under Settings → Objects. Enable the object only when ready to transmit it.
+
+Right-click one of your configured objects and choose **Move object**. Drag its symbol or choose a new map position, then **Save** or **Cancel**. A draft does not change the saved object or its transmitted position until Save. Received objects owned by other stations cannot be moved. Right-click overlapping symbols to choose the station before opening its actions.
+
+The main window saves its normal position, size and maximized state to `settings.toml` when closed, and restores them on reopening. If a monitor is removed or its usable area changes, the window is kept within the available screen.
+
 Use **Clear → Choose what to clear… → Clear received stations and objects** to hide the positions already received. New position reports appear as they arrive. The cutoff survives restart; history is retained. Imported GPX/POS layers are removed separately in the import tool.
 
 Use **Screen → Show callsigns** to label stations in the visible part of the map. **Maximum map labels** limits the number of labels placed in each window. The selected station gets first choice of space, followed by stations nearest the center of that window. When a label would cover another station symbol or label, APRSERJ64 tries the other sides of the symbol. Zooming in makes more room between stations.

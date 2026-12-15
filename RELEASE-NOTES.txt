@@ -1,3 +1,10 @@
+2026.12.15.0700
+
+- Installed Linux packages keep settings, data, caches and updates together in ~/APRSERJX beside its launcher. Move the former hidden data folder there on first normal launch, retaining an old-path compatibility link. Explicit profile overrides and writable portable launchers remain supported. Help → About displays the active settings path with Open folder and Copy path actions.
+- Save normal window position, size and maximized state in TOML on close and restore them on open, preserving screen-edge positions and constraining offscreen bounds after monitor changes.
+- Create local objects from an empty-map context menu or New object. Choose a map location or drag a configured object's symbol, then Save or Cancel inside the map window. New objects start with an unset location and disabled outputs; an unset object cannot be enabled.
+- Offer a station chooser when right-clicked symbols overlap. Clear the old weather label after changing the local WX identity, and expire stale weather label temperatures using a configurable age.
+
 2026.12.12.1000
 
 - Show decoded weather and latest telemetry directly in the selected station's docked details, including stations with no position. Weather follows the selected units and includes receive time, wind/gust, humidity, pressure and rainfall. Telemetry includes channel names, engineering equations, units and digital-bit sense when definitions are available.
