@@ -34,10 +34,6 @@ dependencies {
 }
 tasks.processResources {
     from("version.txt")
-    from("assets/aprs-symbols") {
-        include("primary/*.svg", "alternate/*.svg")
-        into("aprs-symbols")
-    }
 }
 
 compose.desktop {
