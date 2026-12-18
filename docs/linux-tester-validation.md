@@ -327,7 +327,7 @@ display, the unchanged complete test suite passed again; no updater test failed.
 
 No emails are sent.
 
-## December 18 weather-symbol artwork — unreleased
+## December 18 weather-symbol artwork — 2026.12.18.0750
 
 Greg's Windows comparison showed a primary weather-station symbol that looked
 like a seismic waveform. The Linux and Windows primary/5f.svg assets had the
@@ -348,5 +348,6 @@ optional skips), 106 core and two shared UI cases — 318 passed total. The test
 app image is built from the changed resources. Basic and Full map screenshots
 from isolated Kubuntu X11/KWin profiles show WXBLUE, a numbered WXOVERLAY and
 the distinct QUAKE symbol, with local test tiles and all connections/beaconing
-disabled. These are candidate-build checks; the public .0750 release does not
-yet contain this artwork change. No emails are sent.
+disabled. These checks cover the candidate for 2026.12.18.0750; the preceding
+2026.12.15.0750 release retains the older artwork. Publication is gated on the
+normal Debian, Ubuntu and OpenSUSE package checks. No emails are sent.

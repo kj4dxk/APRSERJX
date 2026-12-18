@@ -1,4 +1,4 @@
-Unreleased — weather-symbol artwork
+2026.12.18.0750
 
 - Draw clearly separated white WX lettering inside the primary weather station's blue circle. The previous waveform-like artwork was easily mistaken for an earthquake. Keep packet symbol decoding, earthquake symbols and alternate weather overlays unchanged.
 
