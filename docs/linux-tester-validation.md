@@ -326,3 +326,27 @@ restoration test's five-second wait for a fresh station. After closing the extra
 display, the unchanged complete test suite passed again; no updater test failed.
 
 No emails are sent.
+
+## December 18 weather-symbol artwork — unreleased
+
+Greg's Windows comparison showed a primary weather-station symbol that looked
+like a seismic waveform. The Linux and Windows primary/5f.svg assets had the
+same waveform-like artwork. Replace the Linux artwork with separate white WX
+letter paths on the same blue circle. No decoder, symbol-table selection,
+earthquake SVG or alternate/overlaid weather base is changed.
+
+The new WeatherSymbolRenderingTest first failed against the original artwork,
+then passed with the replacement. It renders the real bundled SVG through
+StationSymbols at 24, 32 and 48 pixels and checks separated readable lettering
+and the blue background. Packet fixtures retain primary weather /_, alternate
+earthquake Q and numbered weather overlays as distinct symbols. A first targeted
+Gradle invocation also selected the shared UI test task, which has no matching
+test; the corrected :test invocation reproduced the actual artwork failure.
+
+The complete Kubuntu run passes: 215 desktop cases (210 passed, five existing
+optional skips), 106 core and two shared UI cases — 318 passed total. The test
+app image is built from the changed resources. Basic and Full map screenshots
+from isolated Kubuntu X11/KWin profiles show WXBLUE, a numbered WXOVERLAY and
+the distinct QUAKE symbol, with local test tiles and all connections/beaconing
+disabled. These are candidate-build checks; the public .0750 release does not
+yet contain this artwork change. No emails are sent.

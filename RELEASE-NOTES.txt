@@ -1,3 +1,7 @@
+Unreleased — weather-symbol artwork
+
+- Draw clearly separated white WX lettering inside the primary weather station's blue circle. The previous waveform-like artwork was easily mistaken for an earthquake. Keep packet symbol decoding, earthquake symbols and alternate weather overlays unchanged.
+
 2026.12.15.0750
 
 - Match the Windows update workflow: Check for updates in Help, About or Settings search checks release information first, then offers Install and restart or Cancel in the main information ribbon.
